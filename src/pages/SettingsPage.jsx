@@ -1,0 +1,780 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  Settings,
+  Building,
+  Sliders,
+  Bell,
+  Check,
+  MessageSquare,
+  Sparkles,
+  Smartphone,
+  Info,
+  Calendar,
+  Send,
+  RefreshCw,
+  X,
+  AlertTriangle,
+  RotateCcw,
+  Plus,
+  ShieldPlus,
+  Lock,
+  CreditCard,
+} from 'lucide-react';
+import Button from '../components/ui/Button';
+import apiClient from '../api/apiClient';
+import { useAuth } from '../context/AuthContext';
+import { launchRazorpayPayment } from '../utils/razorpay';
+import SuperadminPlanModal from '../components/modals/SuperadminPlanModal';
+
+const ALLOWED_VARIABLES = [
+  '{memberName}',
+  '{planName}',
+  '{daysLeft}',
+  '{expiryDate}',
+  '{gymName}',
+  '{gymPhone}',
+];
+
+const DEFAULT_TEMPLATE_BEFORE =
+  'Hi {memberName}, this is a gentle reminder from {gymName}. Your {planName} membership is expiring in {daysLeft} day(s) on {expiryDate}. Renew now to keep your workout streak uninterrupted! Contact: {gymPhone}. FitCore - Stronger Together.';
+
+const DEFAULT_TEMPLATE_ON_EXPIRY =
+  'Hi {memberName}, your {planName} membership at {gymName} expires TODAY ({expiryDate}). Please renew today at the gym desk or online to avoid interruption. Contact: {gymPhone}. FitCore - Stronger Together.';
+
+export const checkTemplateErrors = (text) => {
+  if (!text || typeof text !== 'string') return null;
+  const openCount = (text.match(/\{/g) || []).length;
+  const closeCount = (text.match(/\}/g) || []).length;
+  if (openCount !== closeCount) {
+    return 'Mismatched or unclosed curly brace "{" detected. System variables must be properly enclosed like {memberName}.';
+  }
+  const regex = /\{([^}]+)\}/g;
+  let match;
+  const invalid = [];
+  while ((match = regex.exec(text)) !== null) {
+    const fullTag = `{${match[1].trim()}}`;
+    if (!ALLOWED_VARIABLES.includes(fullTag)) {
+      invalid.push(fullTag);
+    }
+  }
+  if (invalid.length > 0) {
+    return `Invalid variable(s): ${invalid.join(', ')}. Renaming or modifying variable names is not permitted. Only use allowed placeholders.`;
+  }
+  return null;
+};
+
+export const SettingsPage = () => {
+  const queryClient = useQueryClient();
+  const { user, gym, setGym, updateGymData } = useAuth();
+  const [activeTab, setActiveTab] = useState('profile');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [scanResult, setScanResult] = useState(null);
+  const [isSuperPlanModalOpen, setIsSuperPlanModalOpen] = useState(false);
+  const [isPurchasing, setIsPurchasing] = useState(false);
+  const [saasMessage, setSaasMessage] = useState('');
+
+  // Fetch SaaS subscription status & plans
+  const { data: saasStatus } = useQuery({
+    queryKey: ['saasStatus'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saas/status');
+      return res.data;
+    },
+  });
+
+  const { data: saasPlans = [] } = useQuery({
+    queryKey: ['saasPlans'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saas/plans');
+      return res.data;
+    },
+  });
+
+  // Profile form state
+  const [profileData, setProfileData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    currencySymbol: '₹',
+    currencyCode: 'INR',
+    street: '',
+    city: '',
+    state: '',
+  });
+
+  // Reminders & WhatsApp state
+  const [reminderDays, setReminderDays] = useState([5, 0]);
+  const [customDayInput, setCustomDayInput] = useState('');
+  const [whatsappEnabled, setWhatsappEnabled] = useState(true);
+  const [selectedPreviewDay, setSelectedPreviewDay] = useState(5);
+
+  useEffect(() => {
+    if (reminderDays.length > 0 && !reminderDays.includes(selectedPreviewDay)) {
+      setSelectedPreviewDay(reminderDays[0]);
+    }
+  }, [reminderDays, selectedPreviewDay]);
+
+  // Fetch real gym profile
+  const { data: gymProfile, isLoading } = useQuery({
+    queryKey: ['gymProfile'],
+    queryFn: async () => {
+      const res = await apiClient.get('/gyms/profile');
+      return res.data;
+    },
+  });
+
+  useEffect(() => {
+    if (gymProfile) {
+      setProfileData({
+        name: gymProfile.name || '',
+        phone: gymProfile.phone || '',
+        email: gymProfile.email || '',
+        currencySymbol: gymProfile.currency?.symbol || '₹',
+        currencyCode: gymProfile.currency?.code || 'INR',
+        street: gymProfile.address?.street || '',
+        city: gymProfile.address?.city || '',
+        state: gymProfile.address?.state || '',
+      });
+
+      if (gymProfile.settings?.expiryReminderDays) {
+        setReminderDays(gymProfile.settings.expiryReminderDays);
+      }
+      if (gymProfile.settings?.whatsappSettings) {
+        setWhatsappEnabled(gymProfile.settings.whatsappSettings.enabled !== false);
+      }
+    }
+  }, [gymProfile]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (updatedData) => {
+      const res = await apiClient.patch('/gyms/profile', updatedData);
+      return res.data;
+    },
+    onSuccess: (updatedGym) => {
+      setGym(updatedGym);
+      localStorage.setItem('fitcore_gym', JSON.stringify(updatedGym));
+      queryClient.invalidateQueries(['gymProfile']);
+      setSuccessMessage('Gym settings saved successfully!');
+      setTimeout(() => setSuccessMessage(''), 3500);
+    },
+  });
+
+  const triggerScanMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiClient.post('/notifications/trigger-reminders');
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries(['notifications']);
+      setScanResult(data);
+      setTimeout(() => setScanResult(null), 5000);
+    },
+  });
+
+  const handleProfileSubmit = (e) => {
+    e.preventDefault();
+    updateProfileMutation.mutate({
+      name: profileData.name,
+      phone: profileData.phone,
+      email: profileData.email,
+      currency: {
+        symbol: profileData.currencySymbol,
+        code: profileData.currencyCode,
+      },
+      address: {
+        street: profileData.street,
+        city: profileData.city,
+        state: profileData.state,
+      },
+    });
+  };
+
+  const handleRemindersSubmit = (e) => {
+    e.preventDefault();
+    updateProfileMutation.mutate({
+      settings: {
+        expiryReminderDays: reminderDays,
+        whatsappSettings: {
+          enabled: whatsappEnabled,
+        },
+      },
+    });
+  };
+
+  const toggleReminderDay = (day) => {
+    if (reminderDays.includes(day)) {
+      setReminderDays(reminderDays.filter((d) => d !== day));
+    } else {
+      setReminderDays([...reminderDays, day].sort((a, b) => b - a));
+    }
+  };
+
+  const removeReminderDay = (dayToRemove) => {
+    setReminderDays(reminderDays.filter((d) => d !== dayToRemove));
+  };
+
+  const addCustomDay = () => {
+    const parsed = parseInt(customDayInput, 10);
+    if (!isNaN(parsed) && parsed >= 0 && !reminderDays.includes(parsed)) {
+      setReminderDays([...reminderDays, parsed].sort((a, b) => b - a));
+      setCustomDayInput('');
+    }
+  };
+
+  // Generate dynamic sample text for WhatsApp preview
+  const generatePreviewText = () => {
+    const isExpiry = selectedPreviewDay === 0;
+    const template = isExpiry ? DEFAULT_TEMPLATE_ON_EXPIRY : DEFAULT_TEMPLATE_BEFORE;
+
+    // Member's subscription has a fixed expiry date that doesn't change regardless of reminder day
+    const fixedSampleExpiryDate = new Date();
+    fixedSampleExpiryDate.setDate(fixedSampleExpiryDate.getDate() + 15);
+
+    return template
+      .replaceAll('{memberName}', 'Rahul Sharma')
+      .replaceAll('{planName}', 'Quarterly Pro Plan')
+      .replaceAll('{daysLeft}', String(selectedPreviewDay ?? 0))
+      .replaceAll('{expiryDate}', fixedSampleExpiryDate.toLocaleDateString())
+      .replaceAll('{gymName}', profileData.name || 'FitCore Gym')
+      .replaceAll('{gymPhone}', profileData.phone || '+91 9876543210');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-[#171717]">Gym Settings & Reminders</h1>
+        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+          Configure gym profile, automated expiry timing, and WhatsApp renewal notifications.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        {/* Navigation Tabs */}
+        <div className="space-y-1">
+          {[
+            { id: 'profile', name: 'Gym Profile', icon: Building },
+            { id: 'reminders', name: 'Expiry Reminders & WhatsApp', icon: Bell },
+            { id: 'saas', name: 'FitCore SaaS Plan', icon: Sliders },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-[#FF7A00] text-white shadow-sm'
+                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content Box */}
+        <div className="md:col-span-3 bg-white rounded-2xl border border-gray-100 p-6 shadow-subtle space-y-6">
+          {successMessage && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
+          {scanResult && (
+            <div className="p-3.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-blue-600" />
+                <span>
+                  Scan Completed: Checked {scanResult.checked} active subscriptions. Generated {scanResult.created} new alert(s).
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 1: Profile */}
+          {activeTab === 'profile' && (
+            <form onSubmit={handleProfileSubmit} className="space-y-6 text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-[#171717]">Gym Profile & Details</h3>
+                  <p className="text-gray-500 text-[11px] mt-0.5">Basic brand contact details printed on receipts and member alerts.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Gym Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={profileData.name}
+                    onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Currency Symbol</label>
+                  <input
+                    type="text"
+                    value={profileData.currencySymbol}
+                    onChange={(e) => setProfileData({ ...profileData, currencySymbol: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Phone Number (Gym Contact)</label>
+                  <input
+                    type="tel"
+                    value={profileData.phone}
+                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Official Email</label>
+                  <input
+                    type="email"
+                    value={profileData.email}
+                    onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">Street Address</label>
+                  <input
+                    type="text"
+                    value={profileData.street}
+                    onChange={(e) => setProfileData({ ...profileData, street: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">City</label>
+                  <input
+                    type="text"
+                    value={profileData.city}
+                    onChange={(e) => setProfileData({ ...profileData, city: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">State</label>
+                  <input
+                    type="text"
+                    value={profileData.state}
+                    onChange={(e) => setProfileData({ ...profileData, state: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100 flex justify-end">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={updateProfileMutation.isPending}
+                >
+                  Save Profile Settings
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 2: Reminders & WhatsApp System */}
+          {activeTab === 'reminders' && (
+            <form onSubmit={handleRemindersSubmit} className="space-y-6 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                <div>
+                  <h3 className="text-base font-bold text-[#171717] flex items-center gap-2">
+                    <Smartphone className="w-5 h-5 text-[#25D366]" />
+                    Automated Expiry Timing & WhatsApp Messages
+                  </h3>
+                  <p className="text-gray-500 text-[11px] mt-0.5">
+                    Configure when the system notifies members before expiration (e.g. 5 days before and on expiry day).
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${triggerScanMutation.isPending ? 'animate-spin' : ''}`} />}
+                  onClick={() => triggerScanMutation.mutate()}
+                  isLoading={triggerScanMutation.isPending}
+                >
+                  Scan Expiring Members Now
+                </Button>
+              </div>
+
+              {/* Reminder Thresholds */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block font-bold text-gray-900 text-xs mb-1">
+                    Alert Schedule (Days Before Expiry):
+                  </label>
+                  <p className="text-[11px] text-gray-400 mb-2.5">
+                    Click any preset to add/remove, or enter custom days below.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[7, 5, 3, 2, 1, 0].map((day) => {
+                      const isSelected = reminderDays.includes(day);
+                      return (
+                        <button
+                          type="button"
+                          key={day}
+                          onClick={() => toggleReminderDay(day)}
+                          className={`px-3 py-1.5 rounded-xl border font-bold text-xs transition-all flex items-center gap-1.5 ${
+                            isSelected
+                              ? 'bg-[#171717] text-white border-[#171717] shadow-sm'
+                              : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#FF7A00]" />}
+                          <span>{day === 0 ? 'On Expiry Day (0)' : `${day} Days Before`}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom days input */}
+                <div className="flex items-center gap-2 max-w-sm">
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Enter days (e.g. 24, 15, 10)"
+                    value={customDayInput}
+                    onChange={(e) => setCustomDayInput(e.target.value)}
+                    className="flex-1 px-3 py-1.5 bg-gray-50 rounded-xl border border-gray-200 outline-none text-xs focus:border-[#FF7A00]"
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={addCustomDay}>
+                    Add Alert Day
+                  </Button>
+                </div>
+
+                {/* Active Alert Triggers with Remove Buttons */}
+                <div className="p-3.5 bg-gray-50/80 rounded-2xl border border-gray-200/80 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                      <span>Active Alert Triggers</span>
+                      <span className="px-1.5 py-0.2 rounded-full bg-gray-200 text-gray-700 text-[10px]">
+                        {reminderDays.length}
+                      </span>
+                    </span>
+                    {reminderDays.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setReminderDays([])}
+                        className="text-[11px] text-red-500 hover:text-red-700 font-semibold transition-colors"
+                      >
+                        Remove All / Clear
+                      </button>
+                    )}
+                  </div>
+
+                  {reminderDays.length === 0 ? (
+                    <p className="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+                      No alert days configured. Click presets above or add a custom day to schedule reminders.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {reminderDays.map((day) => (
+                        <div
+                          key={day}
+                          className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-semibold shadow-xs hover:border-gray-300 transition-colors"
+                        >
+                          <span className="text-[11px]">
+                            {day === 0 ? 'On Expiry Day (0)' : `${day} days before`}
+                          </span>
+                          <button
+                            type="button"
+                            title={`Remove ${day === 0 ? 'On Expiry Day' : `${day} days before`} alert`}
+                            onClick={() => removeReminderDay(day)}
+                            className="w-5 h-5 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* WhatsApp Toggle */}
+              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center font-bold">
+                    <MessageSquare className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-emerald-950 text-xs">Enable WhatsApp Expiry Dispatch</h4>
+                    <p className="text-[11px] text-emerald-700">
+                      Generate direct one-click WhatsApp messages for members and automated renewal reminders.
+                    </p>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={whatsappEnabled}
+                    onChange={(e) => setWhatsappEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#25D366]" />
+                </label>
+              </div>
+
+              {/* WhatsApp Live Preview Simulation */}
+              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#FF7A00]" />
+                    Live WhatsApp Alert Preview (Auto-generated for members)
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1 bg-white p-0.5 rounded-lg border border-gray-200 text-[10px]">
+                    {reminderDays.length === 0 ? (
+                      <span className="px-2 py-0.5 text-gray-400">No alert triggers set</span>
+                    ) : (
+                      reminderDays.map((day) => {
+                        const isSelected = selectedPreviewDay === day;
+                        return (
+                          <button
+                            type="button"
+                            key={day}
+                            onClick={() => setSelectedPreviewDay(day)}
+                            className={`px-2 py-0.5 rounded font-semibold transition-all ${
+                              isSelected
+                                ? 'bg-[#171717] text-white shadow-xs'
+                                : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                            }`}
+                          >
+                            {day === 0 ? 'On Expiry Day' : `${day} Days Before`}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {/* WhatsApp Chat Bubble */}
+                <div className="bg-[#EFEAE2] p-4 rounded-xl border border-[#D9D3CA] max-w-lg">
+                  <div className="bg-white rounded-lg p-3 text-xs text-gray-800 shadow-sm relative leading-relaxed">
+                    <p>{generatePreviewText()}</p>
+                    <div className="flex items-center justify-end gap-1 mt-1 text-[9px] text-gray-400">
+                      <span>Just now</span>
+                      <span className="text-[#34B7F1] font-bold">✓✓</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span className="text-[11px] text-gray-400">
+                  Standardized verified WhatsApp message format with gym contact & member info.
+                </span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  isLoading={updateProfileMutation.isPending}
+                >
+                  Save Expiry & WhatsApp Settings
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 3: FitCore SaaS Plan */}
+          {activeTab === 'saas' && (
+            <div className="space-y-6 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+                <div>
+                  <h3 className="text-base font-bold text-[#171717]">FitCore SaaS Subscription</h3>
+                  <p className="text-gray-500 text-[11px] mt-0.5">
+                    Platform billing, active license, and automated WhatsApp alert services.
+                  </p>
+                </div>
+
+                {user?.isSuperAdmin && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    leftIcon={<ShieldPlus className="w-4 h-4" />}
+                    onClick={() => setIsSuperPlanModalOpen(true)}
+                  >
+                    + Create Plan (Superadmin)
+                  </Button>
+                )}
+              </div>
+
+              {saasMessage && (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-semibold flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{saasMessage}</span>
+                </div>
+              )}
+
+              {/* Current Active Plan Status Card */}
+              <div className="p-5 bg-[#171717] text-white rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-subtle border border-neutral-800">
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase font-bold text-[#FF7A00]">
+                    {saasStatus?.saasStatus === 'trial' ? 'Free Trial License' : 'Active Subscription'}
+                  </span>
+                  <h4 className="text-xl font-extrabold text-white">
+                    {saasStatus?.activePlan?.name || 'FitCore Gym License'}
+                  </h4>
+                  <p className="text-xs text-gray-400">
+                    {saasStatus?.isExpired ? (
+                      <span className="text-red-400 font-bold">
+                        Expired on {new Date(saasStatus.saasExpiresAt).toLocaleDateString()} • WhatsApp alerts halted
+                      </span>
+                    ) : (
+                      <span>
+                        Valid until{' '}
+                        <strong className="text-white">
+                          {saasStatus?.saasExpiresAt
+                            ? new Date(saasStatus.saasExpiresAt).toLocaleDateString()
+                            : 'Active'}
+                        </strong>{' '}
+                        ({saasStatus?.daysLeft ?? 14} days remaining)
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${
+                      saasStatus?.isExpired
+                        ? 'bg-red-500/20 text-red-400 border-red-500/30'
+                        : saasStatus?.saasStatus === 'trial'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                    }`}
+                  >
+                    {saasStatus?.isExpired
+                      ? 'Expired'
+                      : saasStatus?.saasStatus === 'trial'
+                      ? '14-Day Trial'
+                      : 'Active License'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Available Plans from MongoDB */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-bold text-gray-900">
+                    {saasStatus?.isExpired ? 'Renew Subscription' : 'Extend / Upgrade Subscription'}
+                  </h4>
+                  <span className="text-[11px] text-gray-400">Secure Razorpay UPI & Cards</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {saasPlans.map((plan) => (
+                    <div
+                      key={plan._id}
+                      className={`p-5 rounded-2xl border transition-all flex flex-col justify-between relative ${
+                        plan.badge
+                          ? 'border-[#FF7A00] bg-orange-50/20 shadow-xs'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      {plan.badge && (
+                        <span className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#FF7A00] text-white text-[9px] font-extrabold uppercase tracking-wider">
+                          {plan.badge}
+                        </span>
+                      )}
+
+                      <div className="space-y-3">
+                        <div>
+                          <h5 className="font-extrabold text-sm text-gray-900">{plan.name}</h5>
+                          <p className="text-[11px] text-gray-500 mt-0.5">{plan.description}</p>
+                        </div>
+
+                        <div className="flex items-baseline gap-1 py-1 border-t border-gray-100">
+                          <span className="text-2xl font-extrabold text-gray-900">
+                            ₹{Number(plan.price ?? plan.priceMonthly ?? 0).toLocaleString()}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            / {plan.duration || 1} {plan.durationUnit || 'month(s)'}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5 text-[11px] text-gray-600">
+                          {(plan.features || [
+                            'Unlimited Gym Members',
+                            'Automated WhatsApp Alerts',
+                            'Payment & Dues Tracking',
+                          ]).slice(0, 3).map((feat, idx) => (
+                            <div key={idx} className="flex items-center gap-1.5">
+                              <Check className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
+                              <span>{feat}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-5">
+                        <button
+                          type="button"
+                          disabled={isPurchasing}
+                          onClick={async () => {
+                            setIsPurchasing(true);
+                            await launchRazorpayPayment({
+                              planId: plan._id,
+                              onSuccess: (resData) => {
+                                setIsPurchasing(false);
+                                if (resData?.gym) {
+                                  if (updateGymData) updateGymData(resData.gym);
+                                  else if (setGym) setGym(resData.gym);
+                                }
+                                setSaasMessage(`Subscription renewed successfully via Razorpay!`);
+                                queryClient.invalidateQueries(['saasStatus']);
+                                queryClient.invalidateQueries(['gymProfile']);
+                                setTimeout(() => setSaasMessage(''), 5000);
+                              },
+                              onError: (err) => {
+                                setIsPurchasing(false);
+                                alert(err);
+                              },
+                            });
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-[#171717] hover:bg-[#FF7A00] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                        >
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>Renew via Razorpay</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Superadmin Modal for creating custom SaaS Plans in MongoDB */}
+      <SuperadminPlanModal
+        isOpen={isSuperPlanModalOpen}
+        onClose={() => setIsSuperPlanModalOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default SettingsPage;

@@ -1,0 +1,48 @@
+import React from 'react';
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import SaaSPaywall from '../components/saas/SaaSPaywall';
+
+export const ProtectedRoute = () => {
+  const { isAuthenticated, isLoading, gym, user, updateGymData } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center">
+        <div className="w-8 h-8 border-3 border-[#FF7A00] border-t-transparent rounded-full animate-spin mb-3" />
+        <span className="text-xs font-semibold text-gray-500">Checking authorization...</span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (gym && gym.onboardingCompleted === false && window.location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
+  }
+
+  // Paywall check: If gym's SaaS subscription/trial has expired, display paywall barrier
+  const isSaaSExpired =
+    !user?.isSuperAdmin &&
+    ((gym?.saasExpiresAt && new Date(gym.saasExpiresAt) < new Date()) ||
+      gym?.saasStatus === 'expired');
+
+  if (isSaaSExpired && window.location.pathname !== '/onboarding') {
+    return (
+      <SaaSPaywall
+        gym={gym}
+        onRenewed={(data) => {
+          if (data?.gym) {
+            updateGymData(data.gym);
+          }
+        }}
+      />
+    );
+  }
+
+  return <Outlet />;
+};
+
+export default ProtectedRoute;

@@ -1,0 +1,705 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Dumbbell,
+  Users,
+  CreditCard,
+  Layers,
+  BarChart3,
+  ShieldCheck,
+  Bell,
+  ArrowRight,
+  CheckCircle2,
+  TrendingUp,
+  Clock,
+  Sparkles,
+  ChevronRight,
+  IndianRupee,
+  Menu,
+  X,
+  Zap,
+} from 'lucide-react';
+import Button from '../components/ui/Button';
+import Badge from '../components/ui/Badge';
+import Card from '../components/ui/Card';
+
+export const LandingPage = () => {
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [billingPeriod, setBillingPeriod] = useState('monthly');
+
+  const features = [
+    {
+      icon: Users,
+      title: 'Effortless Member Management',
+      description:
+        'Track every member with auto-generated gym codes (FG-0001), personal info, active subscriptions, and complete payment histories.',
+    },
+    {
+      icon: Layers,
+      title: 'Dynamic Membership Plans',
+      description:
+        'Create flexible monthly, quarterly, or custom plans. Pricing snapshots protect historical records even if plan prices change later.',
+    },
+    {
+      icon: CreditCard,
+      title: 'Transparent Payment Tracking',
+      description:
+        'Record UPI, Cash, Card, and Bank payments. Support partial payments, track outstanding dues, and generate instant PDF receipts.',
+    },
+    {
+      icon: Bell,
+      title: 'Automated Expiry Alerts',
+      description:
+        'Never lose a renewal. Automated background reminders notify members and owners 7, 3, and 1 days before memberships expire.',
+    },
+    {
+      icon: BarChart3,
+      title: 'Real Cash Movement Reports',
+      description:
+        'Real-time cash flow calculated from verified collected payments minus logged gym expenses. No inflated vanity numbers.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Multi-Tenant Security & RBAC',
+      description:
+        'Each gym operates in total data isolation. Invite trainers and staff with restricted permissions while keeping financials private.',
+    },
+  ];
+
+  const pricingPlans = [
+    {
+      name: 'Starter Gym',
+      price: billingPeriod === 'monthly' ? '₹1,499' : '₹14,990',
+      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
+      description: 'Ideal for independent studios and newly opened fitness centers.',
+      badge: 'Boutique',
+      features: [
+        'Up to 150 Active Members',
+        'Unlimited Membership Plans',
+        'Payment Recording & Receipts',
+        'Automated Expiry Reminders',
+        '1 Staff Account',
+        'Standard Email Support',
+      ],
+      popular: false,
+    },
+    {
+      name: 'Growth Pro',
+      price: billingPeriod === 'monthly' ? '₹2,999' : '₹29,990',
+      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
+      description: 'The complete command center for growing, high-energy gyms.',
+      badge: 'Most Popular',
+      features: [
+        'Up to 600 Active Members',
+        'Advanced Revenue & Expense Analytics',
+        'Branded PDF Payment Receipts',
+        'Staff Roles & Permission Matrix',
+        'Unlimited Staff Accounts',
+        'Priority 24/7 Support',
+      ],
+      popular: true,
+    },
+    {
+      name: 'Power Enterprise',
+      price: billingPeriod === 'monthly' ? '₹5,999' : '₹59,990',
+      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
+      description: 'Built for large fitness franchises with multiple branches.',
+      badge: 'Franchise',
+      features: [
+        'Unlimited Active Members',
+        'Multi-Gym Centralized Dashboard',
+        'Custom Domain & Brand Theming',
+        'Dedicated Account Manager',
+        'Audit Logs & Custom Exports',
+        'API & Custom Integration Access',
+      ],
+      popular: false,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F8F9FA] text-[#171717] font-sans selection:bg-[#FF7A00] selection:text-white">
+      {/* Top Announcement Bar */}
+      <div className="bg-[#171717] text-white py-2 px-4 text-center text-xs font-medium border-b border-neutral-800">
+        <span className="inline-flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#FF7A00] animate-pulse" />
+          <span>FitCore 2.0 is live! Next-generation multi-tenant gym management.</span>
+          <button
+            onClick={() => navigate('/dashboard')}
+            className="text-[#FF7A00] underline font-semibold ml-1 hover:text-[#E66E00]"
+          >
+            Explore Live Demo →
+          </button>
+        </span>
+      </div>
+
+      {/* Navigation Bar */}
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between">
+          {/* Logo */}
+          <div
+            onClick={() => navigate('/')}
+            className="flex items-center gap-3 cursor-pointer"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#171717] flex items-center justify-center text-[#FF7A00] shadow-sm">
+              <Dumbbell className="w-5 h-5 text-[#FF7A00]" />
+            </div>
+            <div>
+              <span className="text-xl font-extrabold tracking-tight text-[#171717]">
+                Fit<span className="text-[#FF7A00]">Core</span>
+              </span>
+              <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase -mt-1">
+                Stronger Together
+              </p>
+            </div>
+          </div>
+
+          {/* Desktop Nav Links */}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
+            <a href="#features" className="hover:text-[#FF7A00] transition-colors">
+              Features
+            </a>
+            <a href="#preview" className="hover:text-[#FF7A00] transition-colors">
+              Product Preview
+            </a>
+            <a href="#pricing" className="hover:text-[#FF7A00] transition-colors">
+              Pricing
+            </a>
+            <a href="#why-fitcore" className="hover:text-[#FF7A00] transition-colors">
+              Why FitCore
+            </a>
+          </nav>
+
+          {/* Actions */}
+          <div className="hidden sm:flex items-center gap-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate('/login')}
+            >
+              Sign In
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => navigate('/register')}
+            >
+              Create Gym Account
+            </Button>
+          </div>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 md:hidden"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Mobile Dropdown */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-b border-gray-100 bg-white px-6 py-4 space-y-3">
+            <a
+              href="#features"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
+            >
+              Features
+            </a>
+            <a
+              href="#preview"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
+            >
+              Product Preview
+            </a>
+            <a
+              href="#pricing"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
+            >
+              Pricing
+            </a>
+            <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/dashboard');
+                }}
+              >
+                Go to Dashboard
+              </Button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative overflow-hidden pt-12 sm:pt-20 pb-16 lg:pb-24">
+        {/* Background Subtle Gradient Blobs */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-[#FF7A00]/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 text-center relative z-10">
+          {/* Chip */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-gray-200/90 shadow-subtle mb-6 text-xs font-semibold text-gray-800">
+            <span className="w-2 h-2 rounded-full bg-[#FF7A00]" />
+            <span>Built Specifically for Modern Gym Owners & Fitness Clubs</span>
+            <Sparkles className="w-3.5 h-3.5 text-[#FF7A00]" />
+          </div>
+
+          {/* Main Title */}
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#171717] max-w-4xl mx-auto leading-[1.15]">
+            Run Your Gym with Iron Discipline &{' '}
+            <span className="text-[#FF7A00] underline decoration-[#FF7A00]/40 decoration-wavy">
+              Zero Headache.
+            </span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="mt-5 text-sm sm:text-base lg:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
+            The multi-tenant SaaS platform that streamlines member subscriptions,
+            automates renewal reminders, tracks cash flow, and eliminates fee leakage.
+          </p>
+
+          {/* Primary Buttons */}
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <Button
+              variant="primary"
+              size="lg"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => navigate('/register')}
+              className="w-full sm:w-auto shadow-highlight"
+            >
+              Start 14-Day Free Trial
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              leftIcon={<Dumbbell className="w-4 h-4 text-[#FF7A00]" />}
+              onClick={() => navigate('/dashboard')}
+              className="w-full sm:w-auto"
+            >
+              Launch Live App Demo
+            </Button>
+          </div>
+
+          {/* Quick Trust Highlights */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-gray-500 font-medium">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#FF7A00]" />
+              No credit card required
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#FF7A00]" />
+              Independent multi-tenant database isolation
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#FF7A00]" />
+              Ready in 2 minutes
+            </span>
+          </div>
+
+          {/* App Dashboard Preview Mockup */}
+          <div id="preview" className="mt-14 max-w-5xl mx-auto">
+            <div className="rounded-3xl bg-[#171717] p-2.5 sm:p-4 shadow-2xl border border-neutral-800">
+              {/* Window Header bar */}
+              <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-800 text-xs text-gray-400">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-full bg-red-500/80 inline-block" />
+                  <span className="w-3 h-3 rounded-full bg-yellow-500/80 inline-block" />
+                  <span className="w-3 h-3 rounded-full bg-green-500/80 inline-block" />
+                </div>
+                <div className="px-4 py-1 rounded-full bg-neutral-900 border border-neutral-700/60 text-[11px] font-mono text-gray-300">
+                  app.fitcore.com/dashboard • Vikram Gym
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  <span className="text-[10px] text-gray-400">Tenant Active</span>
+                </div>
+              </div>
+
+              {/* Mockup Inside Visual */}
+              <div className="bg-[#F8F9FA] rounded-2xl p-4 sm:p-6 text-left">
+                {/* Metric Strip */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Total Members</p>
+                    <p className="text-xl font-bold text-[#171717] mt-0.5">248</p>
+                    <span className="text-[10px] font-bold text-emerald-600">↑ +12% this month</span>
+                  </div>
+                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Active Subscriptions</p>
+                    <p className="text-xl font-bold text-[#171717] mt-0.5">230</p>
+                    <span className="text-[10px] font-bold text-emerald-600">↑ 92.7% retention</span>
+                  </div>
+                  <div className="bg-[#171717] p-3.5 rounded-xl text-white shadow-sm border border-neutral-800">
+                    <p className="text-[10px] font-semibold text-gray-300 uppercase">Revenue Collected</p>
+                    <p className="text-xl font-bold text-white mt-0.5">₹82,400</p>
+                    <span className="text-[10px] font-bold text-[#FF7A00]">↑ +18% net flow</span>
+                  </div>
+                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
+                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Expiring in 7 Days</p>
+                    <p className="text-xl font-bold text-[#171717] mt-0.5">14</p>
+                    <span className="text-[10px] font-bold text-amber-600">Automated alerts sent</span>
+                  </div>
+                </div>
+
+                {/* Sub Bar with Quick Actions */}
+                <div className="bg-white rounded-xl p-4 border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#FFF5EB] text-[#FF7A00] flex items-center justify-center font-bold">
+                      <Zap className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-gray-900">Seamless Gym Operations</p>
+                      <p className="text-[11px] text-gray-500">
+                        Record payments, generate receipts, and manage members in under 3 clicks.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => navigate('/dashboard')}
+                    className="text-xs"
+                  >
+                    Open Full Interface →
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Key Numbers / Social Proof Bar */}
+      <section className="bg-white border-y border-gray-100 py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <div>
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#171717]">99.9%</div>
+            <p className="text-xs font-semibold text-gray-500 mt-1 uppercase tracking-wider">
+              System Uptime
+            </p>
+          </div>
+          <div>
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#FF7A00]">40%</div>
+            <p className="text-xs font-semibold text-gray-500 mt-1 uppercase tracking-wider">
+              Reduced Churn
+            </p>
+          </div>
+          <div>
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#171717]">3x</div>
+            <p className="text-xs font-semibold text-gray-500 mt-1 uppercase tracking-wider">
+              Faster Renewals
+            </p>
+          </div>
+          <div>
+            <div className="text-3xl sm:text-4xl font-extrabold text-[#FF7A00]">100%</div>
+            <p className="text-xs font-semibold text-gray-500 mt-1 uppercase tracking-wider">
+              Tenant Isolation
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Grid */}
+      <section id="features" className="py-20 max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
+            Engineered for Performance
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#171717] mt-2 tracking-tight">
+            Everything your gym needs. Nothing you don't.
+          </h2>
+          <p className="text-sm text-gray-600 mt-3">
+            FitCore focuses on core business operations: member retention, revenue collection,
+            and reliable accounting.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((feat, idx) => {
+            const Icon = feat.icon;
+            return (
+              <div
+                key={idx}
+                className="bg-white rounded-2xl p-6 border border-gray-100 shadow-subtle hover:shadow-card hover:border-[#FF7A00]/30 transition-all duration-200 group flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF5EB] text-[#FF7A00] flex items-center justify-center mb-5 group-hover:bg-[#FF7A00] group-hover:text-white transition-colors">
+                    <Icon className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#171717] mb-2">{feat.title}</h3>
+                  <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+                    {feat.description}
+                  </p>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-gray-50 flex items-center gap-1 text-xs font-semibold text-[#FF7A00]">
+                  <span>Included in Core</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Why FitCore / Operational Difference */}
+      <section id="why-fitcore" className="bg-[#171717] text-white py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            {/* Left Copy (6 cols) */}
+            <div className="lg:col-span-6 space-y-6">
+              <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
+                True Multi-Tenancy Architecture
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Designed to protect your gym's data integrity and financial health.
+              </h2>
+              <p className="text-sm text-gray-400 leading-relaxed">
+                Generic spreadsheets and informal notebooks cause revenue leaks, forgotten expiries,
+                and staff disputes. FitCore provides an ironclad system of record.
+              </p>
+
+              <div className="space-y-3 pt-2">
+                {[
+                  'Historical price snapshots guarantee past reports never change when plan fees are updated.',
+                  'Separation of subscription status and payment status prevents counting unpaid dues as income.',
+                  'Audit trails track who recorded every rupee, created each member, and issued each refund.',
+                  'Staff can register members and record dues without viewing your ownership and financial margins.',
+                ].map((item, index) => (
+                  <div key={index} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-[#FF7A00] shrink-0 mt-0.5" />
+                    <span className="text-xs sm:text-sm text-gray-300">{item}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4">
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => navigate('/dashboard')}
+                >
+                  Explore FitCore Dashboard →
+                </Button>
+              </div>
+            </div>
+
+            {/* Right Card (6 cols) */}
+            <div className="lg:col-span-6">
+              <div className="bg-[#1F1F1F] rounded-3xl p-6 sm:p-8 border border-neutral-800 shadow-xl space-y-6">
+                <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#FF7A00]/20 text-[#FF7A00] flex items-center justify-center font-bold">
+                      <IndianRupee className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-white">Net Cash Movement</h4>
+                      <p className="text-[11px] text-gray-400">Actual Realized Revenue Model</p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-[#10B981] bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                    Verified
+                  </span>
+                </div>
+
+                <div className="space-y-4 text-xs font-mono">
+                  <div className="flex justify-between py-2 border-b border-neutral-800/80">
+                    <span className="text-gray-400">Total Payments Collected:</span>
+                    <span className="text-white font-bold">₹82,400.00</span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b border-neutral-800/80">
+                    <span className="text-gray-400">Recorded Gym Expenses:</span>
+                    <span className="text-rose-400 font-bold">- ₹34,500.00</span>
+                  </div>
+                  <div className="flex justify-between py-2 text-sm">
+                    <span className="text-[#FF7A00] font-sans font-bold">Net Operational Surplus:</span>
+                    <span className="text-[#10B981] font-bold text-base">+ ₹47,900.00</span>
+                  </div>
+                </div>
+
+                <div className="bg-neutral-900 rounded-xl p-4 text-[11px] text-gray-400 border border-neutral-800">
+                  <p className="font-semibold text-gray-300 mb-1">Audit Rule Compliant:</p>
+                  No hypothetical revenue. Outstanding balances of ₹14,800 are tracked separately as pending receivables.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section id="pricing" className="py-20 max-w-7xl mx-auto px-4 sm:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
+            Simple, Transparent Pricing
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#171717] mt-2 tracking-tight">
+            Choose the plan that fits your gym's scale.
+          </h2>
+          <p className="text-sm text-gray-600 mt-3">
+            All plans include core membership management, receipt generation, and automated alerts.
+          </p>
+
+          {/* Monthly / Yearly Toggle */}
+          <div className="mt-6 inline-flex items-center gap-2 p-1 rounded-full bg-gray-100 border border-gray-200">
+            <button
+              onClick={() => setBillingPeriod('monthly')}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                billingPeriod === 'monthly'
+                  ? 'bg-white text-[#171717] shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Monthly Billing
+            </button>
+            <button
+              onClick={() => setBillingPeriod('yearly')}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                billingPeriod === 'yearly'
+                  ? 'bg-[#FF7A00] text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Yearly (Save 17%)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {pricingPlans.map((plan, idx) => (
+            <div
+              key={idx}
+              className={`rounded-3xl p-7 border flex flex-col justify-between transition-all duration-200 ${
+                plan.popular
+                  ? 'bg-white border-[#FF7A00] shadow-card ring-2 ring-[#FF7A00]/20 relative'
+                  : 'bg-white border-gray-100 shadow-subtle'
+              }`}
+            >
+              {plan.popular && (
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#FF7A00] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                  {plan.badge}
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-lg font-bold text-[#171717]">{plan.name}</h3>
+                  {!plan.popular && (
+                    <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                      {plan.badge}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mb-6 min-h-[32px]">{plan.description}</p>
+
+                <div className="flex items-baseline gap-1 mb-6">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#171717]">
+                    {plan.price}
+                  </span>
+                  <span className="text-xs text-gray-500 font-medium">{plan.period}</span>
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-gray-100 mb-8">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                    What's included:
+                  </p>
+                  {plan.features.map((feature, fIdx) => (
+                    <div key={fIdx} className="flex items-center gap-2.5 text-xs text-gray-700">
+                      <CheckCircle2 className="w-4 h-4 text-[#FF7A00] shrink-0" />
+                      <span>{feature}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Button
+                variant={plan.popular ? 'primary' : 'secondary'}
+                size="md"
+                onClick={() => navigate('/register')}
+                className="w-full"
+              >
+                Get Started with {plan.name}
+              </Button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA Banner */}
+      <section className="bg-gradient-to-r from-[#171717] via-neutral-900 to-[#171717] text-white py-16 border-t border-neutral-800">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 text-center space-y-6">
+          <div className="w-14 h-14 rounded-2xl bg-[#FF7A00]/20 text-[#FF7A00] mx-auto flex items-center justify-center">
+            <Dumbbell className="w-8 h-8 text-[#FF7A00]" />
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Ready to elevate your gym to SaaS standards?
+          </h2>
+          <p className="text-sm text-gray-400 max-w-xl mx-auto">
+            Join the new era of gym operations. Simplify onboarding, retain paying members, and
+            unlock clear financial growth today.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Button
+              variant="primary"
+              size="lg"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+              onClick={() => navigate('/register')}
+            >
+              Start Free Trial Now
+            </Button>
+            <Button
+              variant="dark"
+              size="lg"
+              onClick={() => navigate('/members')}
+              className="border border-neutral-700"
+            >
+              View Members Module
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-gray-100 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-[#171717] flex items-center justify-center text-[#FF7A00]">
+              <Dumbbell className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="font-extrabold text-sm text-[#171717]">FitCore</span>
+              <span className="text-[11px] text-gray-400 ml-2">© 2026 FitCore SaaS Platform</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-6 text-xs font-medium text-gray-500">
+            <button onClick={() => navigate('/dashboard')} className="hover:text-[#FF7A00]">
+              Dashboard
+            </button>
+            <button onClick={() => navigate('/members')} className="hover:text-[#FF7A00]">
+              Members
+            </button>
+            <button onClick={() => navigate('/membership-plans')} className="hover:text-[#FF7A00]">
+              Plans
+            </button>
+            <button onClick={() => navigate('/payments')} className="hover:text-[#FF7A00]">
+              Payments
+            </button>
+            <button onClick={() => navigate('/settings')} className="hover:text-[#FF7A00]">
+              Settings
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default LandingPage;

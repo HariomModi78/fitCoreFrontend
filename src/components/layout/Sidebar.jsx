@@ -1,0 +1,264 @@
+import React, { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  Home,
+  Users,
+  CreditCard,
+  Receipt,
+  BarChart2,
+  UserCheck,
+  Bell,
+  Settings,
+  ChevronDown,
+  LogOut,
+  X,
+  Layers,
+} from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { useAuth } from '../../context/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import apiClient from '../../api/apiClient';
+
+// Exact FitCore Brand Barbell Icon from Reference Designs
+export const FitCoreLogoIcon = ({ className = 'w-7 h-7 text-[#FF7A00]' }) => (
+  <svg
+    viewBox="0 0 32 32"
+    fill="currentColor"
+    className={className}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    {/* Center connecting bar */}
+    <rect x="9" y="14.5" width="14" height="3" rx="1.5" />
+    {/* Inner heavy plates */}
+    <rect x="7" y="10" width="2.5" height="12" rx="1.2" />
+    <rect x="22.5" y="10" width="2.5" height="12" rx="1.2" />
+    {/* Outer plates */}
+    <rect x="3.5" y="12" width="2.5" height="8" rx="1.2" />
+    <rect x="26" y="12" width="2.5" height="8" rx="1.2" />
+  </svg>
+);
+
+const navItems = [
+  { name: 'Dashboard', path: '/dashboard', icon: Home },
+  { name: 'Members', path: '/members', icon: Users },
+  { name: 'Membership Plans', path: '/membership-plans', icon: Layers },
+  { name: 'Payments', path: '/payments', icon: CreditCard },
+  { name: 'Expenses', path: '/expenses', icon: Receipt },
+  { name: 'Reports', path: '/reports', icon: BarChart2 },
+  { name: 'Staff', path: '/staff', icon: UserCheck },
+  { name: 'Notifications', path: '/notifications', icon: Bell, hasDynamicBadge: true },
+  { name: 'Settings', path: '/settings', icon: Settings },
+];
+
+export const Sidebar = ({ isOpen, onClose }) => {
+  const navigate = useNavigate();
+  const { user, gym, logout } = useAuth();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // Dynamic notification count
+  const { data: notifData } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: async () => {
+      const res = await apiClient.get('/notifications');
+      return res.data;
+    },
+    refetchInterval: 15000,
+  });
+
+  const unreadCount = notifData?.unreadCount ?? 3;
+
+  return (
+    <>
+      {/* Mobile Backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden transition-opacity"
+          onClick={onClose}
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#171717] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out border-r border-neutral-800/80 shadow-2xl lg:shadow-none select-none sidebar-scrollbar',
+          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        )}
+      >
+        {/* Top Section: Logo & Nav items */}
+        <div className="flex flex-col flex-1 overflow-hidden">
+          {/* Brand Logo Header */}
+          <div className="flex items-center justify-between px-5 pt-5 pb-4">
+            <div
+              className="flex items-center gap-3 cursor-pointer group"
+              onClick={() => navigate('/')}
+            >
+              <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0 group-hover:border-[#FF7A00]/50 transition-colors">
+                <FitCoreLogoIcon className="w-6 h-6 text-[#FF7A00]" />
+              </div>
+              <div>
+                <span className="font-extrabold text-xl tracking-tight text-white block leading-tight">
+                  FitCore
+                </span>
+                <span className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase block mt-0.5">
+                  Stronger Together
+                </span>
+              </div>
+            </div>
+
+            {/* Close button on mobile drawer */}
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-neutral-800 lg:hidden"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Navigation Items */}
+          <nav className="px-3.5 py-1 space-y-1 overflow-y-auto flex-1 sidebar-scrollbar">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const badge = item.hasDynamicBadge ? (unreadCount > 0 ? unreadCount : null) : null;
+
+              return (
+                <NavLink
+                  key={item.name}
+                  to={item.path}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 group',
+                      isActive
+                        ? 'bg-[#FF7A00] text-white shadow-sm'
+                        : 'text-gray-300 hover:text-white hover:bg-neutral-800/70'
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <div className="flex items-center gap-3.5">
+                        <Icon
+                          className={cn(
+                            'w-4 h-4 transition-transform group-hover:scale-110',
+                            isActive ? 'text-white stroke-[2.2]' : 'text-gray-400 group-hover:text-white stroke-[1.8]'
+                          )}
+                        />
+                        <span className="tracking-wide">{item.name}</span>
+                      </div>
+
+                      {badge && (
+                        <span
+                          className={cn(
+                            'px-2 py-0.5 rounded-full text-[10px] font-bold',
+                            isActive
+                              ? 'bg-white text-[#FF7A00]'
+                              : 'bg-[#FF7A00] text-white'
+                          )}
+                        >
+                          {badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Section: Upgrade Card & User Profile */}
+        <div className="p-3.5 space-y-2.5 border-t border-neutral-800/80 bg-[#171717]">
+          {/* Upgrade to Pro Card matching Reference Designs */}
+          <div className="bg-[#1F1F1F] rounded-2xl p-3.5 text-center border border-neutral-800 relative overflow-hidden group">
+            <div className="w-9 h-9 rounded-xl bg-neutral-800/90 mx-auto mb-2 flex items-center justify-center text-[#FF7A00] shadow-inner group-hover:scale-105 transition-transform">
+              <FitCoreLogoIcon className="w-5 h-5 text-[#FF7A00]" />
+            </div>
+
+            <h4 className="text-xs font-extrabold text-white tracking-wide">Upgrade to Pro</h4>
+            <p className="text-[11px] text-gray-400 mt-0.5 mb-2.5 leading-snug px-1">
+              Unlock advanced analytics & features.
+            </p>
+
+            <button
+              onClick={() => navigate('/settings?tab=saas')}
+              className="w-full py-2 px-3 rounded-xl bg-[#FF7A00] hover:bg-[#E66E00] text-white text-xs font-bold transition-all duration-200 shadow-sm active:scale-[0.98]"
+            >
+              Upgrade Plan
+            </button>
+          </div>
+
+          {/* User Profile Bar */}
+          <div className="relative">
+            <div
+              onClick={() => setUserMenuOpen(!userMenuOpen)}
+              className="flex items-center justify-between p-2 rounded-xl hover:bg-neutral-800/60 cursor-pointer transition-colors"
+            >
+              <div className="flex items-center gap-3 truncate">
+                <div className="w-9 h-9 rounded-full bg-neutral-700 flex items-center justify-center text-xs font-bold text-white overflow-hidden ring-1 ring-neutral-600 shrink-0">
+                  {user?.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <span>{user?.name ? user.name.charAt(0).toUpperCase() : 'U'}</span>
+                  )}
+                </div>
+                <div className="text-left truncate">
+                  <p className="text-xs font-bold text-white truncate leading-tight">
+                    {user?.name || 'Rahul Sharma'}
+                  </p>
+                  <p className="text-[10px] text-gray-400 truncate mt-0.5">
+                    {user?.isSuperAdmin ? 'Platform Admin' : 'Gym Owner'}
+                  </p>
+                </div>
+              </div>
+
+              <ChevronDown
+                className={cn(
+                  'w-4 h-4 text-gray-400 transition-transform duration-200',
+                  userMenuOpen && 'rotate-180 text-white'
+                )}
+              />
+            </div>
+
+            {/* Profile Popup Menu */}
+            {userMenuOpen && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-[#222222] border border-neutral-700 rounded-2xl p-2 shadow-xl animate-in fade-in slide-in-from-bottom-2 z-50 text-xs">
+                <div className="px-3 py-2 border-b border-neutral-800">
+                  <p className="text-[10px] uppercase font-bold text-gray-400">Current Gym</p>
+                  <p className="text-xs font-bold text-white truncate">{gym?.name || 'My Gym'}</p>
+                </div>
+                <button
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    navigate('/settings');
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-neutral-800 transition-colors flex items-center gap-2 mt-1"
+                >
+                  <Settings className="w-3.5 h-3.5 text-gray-400" />
+                  <span>Gym Settings</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    logout();
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-neutral-800 transition-colors flex items-center gap-2"
+                >
+                  <LogOut className="w-3.5 h-3.5 text-red-400" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+export default Sidebar;

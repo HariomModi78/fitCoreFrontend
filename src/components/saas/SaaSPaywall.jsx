@@ -1,0 +1,169 @@
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ShieldAlert, Check, Sparkles, ArrowRight, Lock, RefreshCw } from 'lucide-react';
+import Button from '../ui/Button';
+import apiClient from '../../api/apiClient';
+import { launchRazorpayPayment } from '../../utils/razorpay';
+import { FitCoreLogoIcon } from '../layout/Sidebar';
+
+export const SaaSPaywall = ({ gym, onRenewed }) => {
+  const queryClient = useQueryClient();
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  // 1. Fetch available SaaS plans from MongoDB
+  const { data: plans = [], isLoading } = useQuery({
+    queryKey: ['saasPlans'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saas/plans');
+      return res.data;
+    },
+  });
+
+  const handleSubscribe = async (planId) => {
+    setIsProcessing(true);
+    setErrorMsg('');
+
+    await launchRazorpayPayment({
+      planId,
+      onSuccess: (data) => {
+        setIsProcessing(false);
+        setSuccessMsg('Payment confirmed! Your FitCore subscription is active.');
+        queryClient.invalidateQueries(['gymProfile']);
+        queryClient.invalidateQueries(['saasStatus']);
+        setTimeout(() => {
+          if (onRenewed) onRenewed(data);
+          window.location.reload();
+        }, 1500);
+      },
+      onError: (err) => {
+        setIsProcessing(false);
+        setErrorMsg(err);
+      },
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto animate-fade-in select-none">
+      <div className="bg-[#171717] border border-neutral-800 text-white rounded-3xl max-w-4xl w-full p-6 sm:p-10 shadow-2xl relative my-auto">
+        {/* Header */}
+        <div className="text-center max-w-xl mx-auto space-y-3 mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-bold">
+            <Lock className="w-3.5 h-3.5" />
+            <span>FitCore Subscription Expired</span>
+          </div>
+
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <FitCoreLogoIcon className="w-8 h-8 text-[#FF7A00]" />
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Unlock Your FitCore Workspace
+            </h1>
+          </div>
+
+          <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
+            Your gym subscription for <span className="text-white font-bold">{gym?.name || 'your gym'}</span> has ended. Renew your plan to regain full access to member management, payment records, and resume automated WhatsApp renewal alerts.
+          </p>
+
+          {errorMsg && (
+            <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl text-xs font-semibold">
+              {errorMsg}
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-semibold">
+              {successMsg}
+            </div>
+          )}
+        </div>
+
+        {/* Dynamic Plans Grid from MongoDB */}
+        {isLoading ? (
+          <div className="py-16 text-center text-xs text-gray-400">
+            <RefreshCw className="w-6 h-6 text-[#FF7A00] animate-spin mx-auto mb-2" />
+            Loading subscription plans...
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {plans.map((p) => {
+              const isPopular = p.badge?.toLowerCase().includes('popular') || p.badge?.toLowerCase().includes('best');
+
+              return (
+                <div
+                  key={p._id}
+                  className={`rounded-2xl p-6 flex flex-col justify-between transition-all duration-200 relative border ${
+                    isPopular
+                      ? 'bg-neutral-900 border-[#FF7A00] shadow-lg shadow-[#FF7A00]/10 ring-1 ring-[#FF7A00]'
+                      : 'bg-neutral-900/60 border-neutral-800 hover:border-neutral-700'
+                  }`}
+                >
+                  {p.badge && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-[#FF7A00] text-white text-[10px] font-extrabold tracking-wider uppercase shadow-sm">
+                      {p.badge}
+                    </div>
+                  )}
+
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-extrabold text-base text-white">{p.name}</h3>
+                      <p className="text-xs text-gray-400 mt-1 min-h-[32px]">{p.description}</p>
+                    </div>
+
+                    <div className="flex items-baseline gap-1 pt-2 border-t border-neutral-800">
+                      <span className="text-3xl font-extrabold text-white">
+                        ₹{Number(p.price ?? p.priceMonthly ?? 0).toLocaleString()}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        / {p.duration || 1} {p.durationUnit || 'month(s)'}
+                      </span>
+                    </div>
+
+                    {/* Features list */}
+                    <div className="space-y-2 pt-3 text-xs text-gray-300">
+                      {(p.features || [
+                        'Unlimited Members',
+                        'Automated WhatsApp Alerts',
+                        'Payment Receipts & Dues',
+                        'Real-time Analytics',
+                      ]).slice(0, 4).map((f, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <Check className="w-4 h-4 text-[#FF7A00] shrink-0" />
+                          <span className="text-[11px]">{f}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-6">
+                    <button
+                      type="button"
+                      disabled={isProcessing}
+                      onClick={() => handleSubscribe(p._id)}
+                      className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98] ${
+                        isPopular
+                          ? 'bg-[#FF7A00] text-white hover:bg-[#E66E00]'
+                          : 'bg-white text-[#171717] hover:bg-gray-100'
+                      }`}
+                    >
+                      <span>Pay with Razorpay / UPI</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Footer info */}
+        <div className="text-center pt-8 text-[11px] text-gray-500">
+          Instant activation via UPI, Debit/Credit Card, or NetBanking • Powered by Razorpay
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SaaSPaywall;

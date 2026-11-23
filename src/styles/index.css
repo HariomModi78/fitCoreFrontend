@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F8F9FA;
+    color: #171717;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Global Modern Scrollbar with transparent track */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(156, 163, 175, 0.4);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(156, 163, 175, 0.8);
+  }
+
+  /* Dedicated Sleek Dark Sidebar Scrollbar */
+  aside,
+  aside *,
+  .sidebar-scrollbar,
+  .sidebar-scrollbar * {
+    scrollbar-width: thin;
+    scrollbar-color: #2E2E2E transparent;
+  }
+
+  aside::-webkit-scrollbar,
+  aside *::-webkit-scrollbar,
+  .sidebar-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  aside::-webkit-scrollbar-track,
+  aside *::-webkit-scrollbar-track,
+  .sidebar-scrollbar::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  aside::-webkit-scrollbar-thumb,
+  aside *::-webkit-scrollbar-thumb,
+  .sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: #2E2E2E;
+    border-radius: 9999px;
+  }
+  aside::-webkit-scrollbar-thumb:hover,
+  aside *::-webkit-scrollbar-thumb:hover,
+  .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #FF7A00;
+  }
+
+  /* Utility: Cleanly hide scrollbars when desired */
+  .scrollbar-none::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+  }
+  .scrollbar-none,
+  .no-scrollbar {
+    -ms-overflow-style: none !important;
+    scrollbar-width: none !important;
+  }
+}
+
+@layer components {
+  .fitcore-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF7A00] text-white font-medium text-sm transition-all duration-200 hover:bg-[#E66E00] active:scale-[0.98] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FF7A00]/40 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .fitcore-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#171717] font-medium text-sm border border-gray-200 transition-all duration-200 hover:bg-gray-50 active:scale-[0.98] shadow-subtle focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .fitcore-btn-dark {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#171717] text-white font-medium text-sm transition-all duration-200 hover:bg-black active:scale-[0.98] shadow-sm focus:outline-none focus:ring-2 focus:ring-black/40 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .fitcore-card {
+    @apply bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle transition-all duration-200;
+  }
+
+  .fitcore-badge-active {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0];
+  }
+
+  .fitcore-badge-expired {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA];
+  }
+
+  .fitcore-badge-pending {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A];
+  }
+}
