@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { X, Printer, Dumbbell, CheckCircle2 } from 'lucide-react';
 import Button from '../ui/Button';
+import Modal from '../ui/Modal';
 
 export const ReceiptModal = ({ isOpen, onClose, receipt }) => {
   const receiptRef = useRef();
@@ -12,31 +13,30 @@ export const ReceiptModal = ({ isOpen, onClose, receipt }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h3 className="text-sm font-bold text-[#171717]">Payment Receipt</h3>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<Printer className="w-3.5 h-3.5" />}
-              onClick={handlePrint}
-            >
-              Print
-            </Button>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-gray-400 hover:text-[#171717] hover:bg-gray-100"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-lg">
+      {/* Modal Header */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+        <h3 className="text-sm font-bold text-[#171717]">Payment Receipt</h3>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Printer className="w-3.5 h-3.5" />}
+            onClick={handlePrint}
+          >
+            Print
+          </Button>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-gray-400 hover:text-[#171717] hover:bg-gray-100"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
+      </div>
 
-        {/* Printable Area */}
-        <div ref={receiptRef} className="p-8 overflow-y-auto space-y-6 text-xs text-gray-800">
+      {/* Printable Area */}
+      <div ref={receiptRef} className="p-4 sm:p-8 overflow-y-auto space-y-6 text-xs text-gray-800 flex-1 min-h-0 overscroll-contain">
           {/* Gym Header */}
           <div className="flex items-start justify-between border-b border-gray-200 pb-5">
             <div className="flex items-center gap-3">
@@ -170,11 +170,22 @@ export const ReceiptModal = ({ isOpen, onClose, receipt }) => {
               <span>₹{receipt.amount.toLocaleString()}</span>
             </div>
 
+            {receipt.subscription?.amountPaidTotal !== undefined && (
+              <div className="flex justify-between text-xs text-gray-500 font-medium">
+                <span>Cumulative Paid on this Receipt:</span>
+                <span className="text-gray-800 font-bold">
+                  ₹{Number(receipt.subscription.amountPaidTotal).toLocaleString()}
+                </span>
+              </div>
+            )}
+
             <div className="flex justify-between text-xs border-t border-gray-200 pt-2 text-gray-800 font-bold">
               <span>
                 {(receipt.subscription?.remainingBalance || 0) < 0
                   ? 'Advance Credit Balance:'
-                  : 'Remaining Balance Due:'}
+                  : (receipt.subscription?.remainingBalance || 0) > 0
+                  ? 'Remaining Balance Due:'
+                  : 'Balance Status:'}
               </span>
               <span
                 className={
@@ -182,12 +193,16 @@ export const ReceiptModal = ({ isOpen, onClose, receipt }) => {
                     ? 'text-red-500 font-extrabold'
                     : (receipt.subscription?.remainingBalance || 0) < 0
                     ? 'text-blue-600 font-extrabold'
-                    : 'text-gray-900'
+                    : 'text-emerald-600 font-extrabold'
                 }
               >
                 {(receipt.subscription?.remainingBalance || 0) < 0 ? '+' : ''}
                 ₹{Math.abs(receipt.subscription?.remainingBalance || 0).toLocaleString()}
-                {(receipt.subscription?.remainingBalance || 0) < 0 ? ' (Credit)' : ''}
+                {(receipt.subscription?.remainingBalance || 0) < 0
+                  ? ' (Credit)'
+                  : (receipt.subscription?.remainingBalance || 0) === 0
+                  ? ' (Settled)'
+                  : ''}
               </span>
             </div>
 
@@ -208,8 +223,7 @@ export const ReceiptModal = ({ isOpen, onClose, receipt }) => {
             Thank you for being part of {receipt.gym?.name || 'FitCore Gym'}. Work hard, stay strong!
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

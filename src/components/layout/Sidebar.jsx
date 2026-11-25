@@ -13,6 +13,7 @@ import {
   LogOut,
   X,
   Layers,
+  Shield,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAuth } from '../../context/AuthContext';
@@ -40,20 +41,48 @@ export const FitCoreLogoIcon = ({ className = 'w-7 h-7 text-[#FF7A00]' }) => (
 
 const navItems = [
   { name: 'Dashboard', path: '/dashboard', icon: Home },
-  { name: 'Members', path: '/members', icon: Users },
-  { name: 'Membership Plans', path: '/membership-plans', icon: Layers },
-  { name: 'Payments', path: '/payments', icon: CreditCard },
-  { name: 'Expenses', path: '/expenses', icon: Receipt },
-  { name: 'Reports', path: '/reports', icon: BarChart2 },
-  { name: 'Staff', path: '/staff', icon: UserCheck },
+  { name: 'Members', path: '/members', icon: Users, permission: 'view_members' },
+  { name: 'Membership Plans', path: '/membership-plans', icon: Layers, permission: 'manage_memberships' },
+  { name: 'Payments', path: '/payments', icon: CreditCard, permission: 'record_payments' },
+  { name: 'Expenses', path: '/expenses', icon: Receipt, permission: 'manage_expenses' },
+  { name: 'Reports', path: '/reports', icon: BarChart2, permission: 'view_reports' },
+  { name: 'Staff', path: '/staff', icon: UserCheck, requireOwner: true },
   { name: 'Notifications', path: '/notifications', icon: Bell, hasDynamicBadge: true },
-  { name: 'Settings', path: '/settings', icon: Settings },
+  { name: 'Settings', path: '/settings', icon: Settings, requireOwner: true },
 ];
 
 export const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { user, gym, logout } = useAuth();
+  const { user, gym, logout, isOwner, hasPermission, role } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // Lock body scroll and prevent viewport shifts on mobile when sidebar drawer is open
+  React.useEffect(() => {
+    if (!isOpen) return;
+
+    const isMobile = window.innerWidth < 1024;
+    if (!isMobile) return;
+
+    const originalOverflow = document.body.style.overflow;
+    const originalOverscroll = document.body.style.overscrollBehavior;
+    const originalTouchAction = document.body.style.touchAction;
+
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    document.body.style.touchAction = 'none';
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      document.body.style.overscrollBehavior = originalOverscroll;
+      document.body.style.touchAction = originalTouchAction;
+    };
+  }, [isOpen]);
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (item.requireOwner && !isOwner) return false;
+    if (item.permission && !hasPermission(item.permission)) return false;
+    return true;
+  });
 
   // Dynamic notification count
   const { data: notifData } = useQuery({
@@ -72,21 +101,33 @@ export const Sidebar = ({ isOpen, onClose }) => {
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden transition-opacity overscroll-none touch-none"
+          style={{
+            height: '100dvh',
+            minHeight: '100dvh',
+          }}
           onClick={onClose}
+          onTouchMove={(e) => e.preventDefault()}
         />
       )}
 
       <aside
         className={cn(
-          'fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#171717] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out border-r border-neutral-800/80 shadow-2xl lg:shadow-none select-none sidebar-scrollbar',
+          'fixed inset-y-0 left-0 z-50 lg:z-30 w-64 bg-[#171717] text-white flex flex-col justify-between transition-transform duration-300 ease-in-out border-r border-neutral-800/80 shadow-2xl lg:shadow-none select-none overscroll-contain touch-pan-y',
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
+        style={{
+          height: '100dvh',
+          maxHeight: '100dvh',
+          minHeight: '100dvh',
+          top: 0,
+          bottom: 0,
+        }}
       >
         {/* Top Section: Logo & Nav items */}
-        <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
           {/* Brand Logo Header */}
-          <div className="flex items-center justify-between px-5 pt-5 pb-4">
+          <div className="flex items-center justify-between px-5 pt-5 pb-4 shrink-0">
             <div
               className="flex items-center gap-3 cursor-pointer group"
               onClick={() => navigate('/')}
@@ -114,8 +155,8 @@ export const Sidebar = ({ isOpen, onClose }) => {
           </div>
 
           {/* Navigation Items */}
-          <nav className="px-3.5 py-1 space-y-1 overflow-y-auto flex-1 sidebar-scrollbar">
-            {navItems.map((item) => {
+          <nav className="px-3.5 py-1 space-y-1 overflow-y-auto flex-1 min-h-0 overscroll-contain sidebar-scrollbar">
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const badge = item.hasDynamicBadge ? (unreadCount > 0 ? unreadCount : null) : null;
 
@@ -162,29 +203,54 @@ export const Sidebar = ({ isOpen, onClose }) => {
                 </NavLink>
               );
             })}
+
+            {/* Privileged Super Admin Access entry */}
+            {user?.isSuperAdmin && (
+              <div className="pt-3 mt-2 border-t border-neutral-800">
+                <NavLink
+                  to="/superadmin/dashboard"
+                  className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 border border-indigo-500/30 transition group"
+                >
+                  <div className="flex items-center gap-3">
+                    <Shield className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition-transform" />
+                    <span>Super Admin Portal</span>
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase bg-indigo-500/30 text-indigo-300 px-1.5 py-0.5 rounded">
+                    Admin
+                  </span>
+                </NavLink>
+              </div>
+            )}
           </nav>
         </div>
 
         {/* Bottom Section: Upgrade Card & User Profile */}
-        <div className="p-3.5 space-y-2.5 border-t border-neutral-800/80 bg-[#171717]">
-          {/* Upgrade to Pro Card matching Reference Designs */}
-          <div className="bg-[#1F1F1F] rounded-2xl p-3.5 text-center border border-neutral-800 relative overflow-hidden group">
-            <div className="w-9 h-9 rounded-xl bg-neutral-800/90 mx-auto mb-2 flex items-center justify-center text-[#FF7A00] shadow-inner group-hover:scale-105 transition-transform">
-              <FitCoreLogoIcon className="w-5 h-5 text-[#FF7A00]" />
+        <div
+          className="p-3.5 space-y-2.5 border-t border-neutral-800/80 bg-[#171717] shrink-0"
+          style={{
+            paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          {/* Upgrade to Pro Card: Only shown to Gym Owner */}
+          {isOwner && (
+            <div className="bg-[#1F1F1F] rounded-2xl p-3.5 text-center border border-neutral-800 relative overflow-hidden group">
+              <div className="w-9 h-9 rounded-xl bg-neutral-800/90 mx-auto mb-2 flex items-center justify-center text-[#FF7A00] shadow-inner group-hover:scale-105 transition-transform">
+                <FitCoreLogoIcon className="w-5 h-5 text-[#FF7A00]" />
+              </div>
+
+              <h4 className="text-xs font-extrabold text-white tracking-wide">Upgrade to Pro</h4>
+              <p className="text-[11px] text-gray-400 mt-0.5 mb-2.5 leading-snug px-1">
+                Unlock advanced analytics & features.
+              </p>
+
+              <button
+                onClick={() => navigate('/settings?tab=saas')}
+                className="w-full py-2 px-3 rounded-xl bg-[#FF7A00] hover:bg-[#E66E00] text-white text-xs font-bold transition-all duration-200 shadow-sm active:scale-[0.98]"
+              >
+                Upgrade Plan
+              </button>
             </div>
-
-            <h4 className="text-xs font-extrabold text-white tracking-wide">Upgrade to Pro</h4>
-            <p className="text-[11px] text-gray-400 mt-0.5 mb-2.5 leading-snug px-1">
-              Unlock advanced analytics & features.
-            </p>
-
-            <button
-              onClick={() => navigate('/settings?tab=saas')}
-              className="w-full py-2 px-3 rounded-xl bg-[#FF7A00] hover:bg-[#E66E00] text-white text-xs font-bold transition-all duration-200 shadow-sm active:scale-[0.98]"
-            >
-              Upgrade Plan
-            </button>
-          </div>
+          )}
 
           {/* User Profile Bar */}
           <div className="relative">
@@ -212,7 +278,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
                     {user?.name || 'Rahul Sharma'}
                   </p>
                   <p className="text-[10px] text-gray-400 truncate mt-0.5">
-                    {user?.isSuperAdmin ? 'Platform Admin' : 'Gym Owner'}
+                    {user?.isSuperAdmin ? 'Platform Admin' : isOwner ? 'Gym Owner' : 'Staff Member'}
                   </p>
                 </div>
               </div>
@@ -232,16 +298,18 @@ export const Sidebar = ({ isOpen, onClose }) => {
                   <p className="text-[10px] uppercase font-bold text-gray-400">Current Gym</p>
                   <p className="text-xs font-bold text-white truncate">{gym?.name || 'My Gym'}</p>
                 </div>
-                <button
-                  onClick={() => {
-                    setUserMenuOpen(false);
-                    navigate('/settings');
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-neutral-800 transition-colors flex items-center gap-2 mt-1"
-                >
-                  <Settings className="w-3.5 h-3.5 text-gray-400" />
-                  <span>Gym Settings</span>
-                </button>
+                {isOwner && (
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-neutral-800 transition-colors flex items-center gap-2 mt-1"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-gray-400" />
+                    <span>Gym Settings</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setUserMenuOpen(false);

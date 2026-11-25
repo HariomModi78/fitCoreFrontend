@@ -218,7 +218,8 @@ export const PlansPage = () => {
           <span className="text-xs text-gray-400">{plans.length} configured plans</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
@@ -307,6 +308,82 @@ export const PlansPage = () => {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card/Box View (Never overflows X-axis) */}
+        <div className="md:hidden divide-y divide-gray-100">
+          {plans.map((plan) => (
+            <div key={plan._id} className="p-4 space-y-3 bg-white w-full">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#FFF5EB] flex items-center justify-center shrink-0">
+                    <Dumbbell className="w-4 h-4 text-[#FF7A00]" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-sm">{plan.name}</h4>
+                    <span className="text-[11px] text-gray-400 font-medium">
+                      {plan.duration} {plan.durationUnit}
+                    </span>
+                  </div>
+                </div>
+                <Badge variant={plan.status === 'active' ? 'active' : 'inactive'}>
+                  {plan.status === 'active' ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 bg-gray-50/80 rounded-xl text-xs">
+                <div>
+                  <span className="text-[10px] text-gray-400 block font-semibold">Plan Price</span>
+                  <span className="font-extrabold text-gray-900 text-sm">
+                    ₹{plan.price.toLocaleString()}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-gray-400 block font-semibold">Enrolled Members</span>
+                  <span className="font-bold text-gray-700">
+                    {plan.enrollments || 0}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500 font-medium">Status Toggle:</span>
+                  <div
+                    title={`Click to ${plan.status === 'active' ? 'deactivate' : 'activate'}`}
+                    onClick={() =>
+                      toggleStatusMutation.mutate({
+                        planId: plan._id,
+                        currentStatus: plan.status,
+                      })
+                    }
+                    className={`w-9 h-5 flex items-center rounded-full p-0.5 cursor-pointer transition-colors ${
+                      plan.status === 'active' ? 'bg-[#FF7A00]' : 'bg-gray-200'
+                    }`}
+                  >
+                    <div
+                      className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
+                        plan.status === 'active' ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  title="Archive Plan"
+                  onClick={() => {
+                    if (window.confirm(`Archive ${plan.name}?`)) {
+                      deletePlanMutation.mutate(plan._id);
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 flex items-center gap-1 text-xs"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

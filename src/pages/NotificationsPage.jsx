@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -13,12 +13,19 @@ import {
   User,
   ExternalLink,
   IndianRupee,
+  Megaphone,
 } from 'lucide-react';
 import Button from '../components/ui/Button';
+import SendBroadcastModal from '../components/modals/SendBroadcastModal';
 import apiClient from '../api/apiClient';
+import { useAuth } from '../context/AuthContext';
 
 export const NotificationsPage = () => {
   const queryClient = useQueryClient();
+  const { isOwner, hasPermission } = useAuth();
+  const canSendNotifications = isOwner || hasPermission('send_notifications');
+  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [selectedBroadcast, setSelectedBroadcast] = useState(null);
 
   const { data: notifResponse, isLoading } = useQuery({
     queryKey: ['notifications'],
@@ -41,21 +48,6 @@ export const NotificationsPage = () => {
   const markSingleReadMutation = useMutation({
     mutationFn: async (id) => {
       await apiClient.patch(`/notifications/${id}/read`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
-    },
-  });
-
-  const sendWhatsAppMutation = useMutation({
-    mutationFn: async ({ id, whatsappUrl }) => {
-      // 1. Open WhatsApp tab immediately
-      if (whatsappUrl) {
-        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-      }
-      // 2. Mark as sent on server
-      const res = await apiClient.post(`/notifications/${id}/send-whatsapp`);
-      return res.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['notifications']);
@@ -93,20 +85,36 @@ export const NotificationsPage = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${triggerScanMutation.isPending ? 'animate-spin' : ''}`}
-              />
-            }
-            onClick={() => triggerScanMutation.mutate()}
-            isLoading={triggerScanMutation.isPending}
-          >
-            Check Expiries Now
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canSendNotifications && (
+            <>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Megaphone className="w-4 h-4" />}
+                onClick={() => {
+                  setSelectedBroadcast(null);
+                  setIsBroadcastModalOpen(true);
+                }}
+              >
+                Send Broadcast Alert
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${triggerScanMutation.isPending ? 'animate-spin' : ''}`}
+                  />
+                }
+                onClick={() => triggerScanMutation.mutate()}
+                isLoading={triggerScanMutation.isPending}
+              >
+                Check Expiries Now
+              </Button>
+            </>
+          )}
 
           {unreadCount > 0 && (
             <Button
@@ -140,6 +148,7 @@ export const NotificationsPage = () => {
           notifications.map((n) => {
             const isExpiry = n.type === 'expiry_reminder';
             const isDue = n.type === 'due_reminder';
+            const isBroadcast = n.type === 'broadcast';
             const isToday = n.daysLeft === 0;
             const waSent = n.whatsappStatus?.sent;
 
@@ -154,7 +163,9 @@ export const NotificationsPage = () => {
                   {/* Icon */}
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      isDue
+                      isBroadcast
+                        ? 'bg-purple-100 text-purple-700'
+                        : isDue
                         ? 'bg-amber-100 text-amber-700'
                         : isExpiry
                         ? isToday
@@ -163,7 +174,9 @@ export const NotificationsPage = () => {
                         : 'bg-blue-100 text-blue-600'
                     }`}
                   >
-                    {isDue ? (
+                    {isBroadcast ? (
+                      <Megaphone className="w-5 h-5 text-purple-600" />
+                    ) : isDue ? (
                       <IndianRupee className="w-5 h-5" />
                     ) : isExpiry ? (
                       <Clock className="w-5 h-5" />
@@ -176,6 +189,24 @@ export const NotificationsPage = () => {
                   <div className="space-y-1.5 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-xs sm:text-sm font-bold text-gray-900">{n.title}</h4>
+
+                      {isBroadcast && (
+                        <>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200">
+                            📢 Member Broadcast ({n.recipientCount || 0} members)
+                          </span>
+                          {n.category && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-700 capitalize">
+                              {n.category}
+                            </span>
+                          )}
+                          {n.targetAudience && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-50 text-gray-600 border border-gray-200 capitalize">
+                              Audience: {n.targetAudience}
+                            </span>
+                          )}
+                        </>
+                      )}
 
                       {isDue && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
@@ -196,9 +227,29 @@ export const NotificationsPage = () => {
                       )}
 
                       {waSent ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>WhatsApp Sent</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1 ${
+                            n.whatsappStatus?.deliveryStatus === 'read'
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : n.whatsappStatus?.deliveryStatus === 'delivered'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : n.whatsappStatus?.deliveryStatus === 'failed'
+                              ? 'bg-red-50 text-red-700 border-red-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
+                        >
+                          <CheckCircle2
+                            className={`w-3 h-3 ${
+                              n.whatsappStatus?.deliveryStatus === 'read'
+                                ? 'text-blue-600'
+                                : n.whatsappStatus?.deliveryStatus === 'failed'
+                                ? 'text-red-500'
+                                : 'text-emerald-600'
+                            }`}
+                          />
+                          <span className="capitalize">
+                            WhatsApp {n.whatsappStatus?.deliveryStatus || 'Sent'}
+                          </span>
                         </span>
                       ) : null}
 
@@ -207,7 +258,7 @@ export const NotificationsPage = () => {
                       )}
                     </div>
 
-                    <p className="text-xs text-gray-600 leading-relaxed font-normal">
+                    <p className="text-xs text-gray-600 leading-relaxed font-normal whitespace-pre-line">
                       {n.message}
                     </p>
 
@@ -232,27 +283,20 @@ export const NotificationsPage = () => {
 
                 {/* WhatsApp Action Buttons */}
                 <div className="flex items-center gap-2 self-start md:self-center shrink-0">
-                  {n.whatsappUrl ? (
+                  {isBroadcast && canSendNotifications && (
                     <button
                       type="button"
-                      disabled={sendWhatsAppMutation.isPending}
-                      onClick={() =>
-                        sendWhatsAppMutation.mutate({
-                          id: n._id,
-                          whatsappUrl: n.whatsappUrl,
-                        })
-                      }
-                      className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm ${
-                        waSent
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                          : 'bg-[#25D366] text-white hover:bg-[#1EBE5D]'
-                      }`}
+                      onClick={() => {
+                        setSelectedBroadcast(n);
+                        setIsBroadcastModalOpen(true);
+                      }}
+                      className="px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200"
                     >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>{waSent ? 'Resend WhatsApp' : 'Send WhatsApp Alert'}</span>
+                      <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
+                      <span>WhatsApp Dispatch ({n.recipientCount || n.broadcastRecipients?.length || 0})</span>
                       <ExternalLink className="w-3 h-3 opacity-70" />
                     </button>
-                  ) : null}
+                  )}
 
                   {!n.isRead && (
                     <button
@@ -270,6 +314,16 @@ export const NotificationsPage = () => {
           })
         )}
       </div>
+
+      {/* Send Member Broadcast Alert Modal */}
+      <SendBroadcastModal
+        isOpen={isBroadcastModalOpen}
+        onClose={() => {
+          setIsBroadcastModalOpen(false);
+          setSelectedBroadcast(null);
+        }}
+        existingBroadcast={selectedBroadcast}
+      />
     </div>
   );
 };

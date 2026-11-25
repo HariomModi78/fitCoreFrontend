@@ -1,11 +1,40 @@
 import axios from 'axios';
 
 const getBaseUrl = () => {
+  // 1. Production Mode: Prioritize real cloud API URL or relative '/api/v1' for same-origin Express hosting
+  if (import.meta.env.PROD) {
+    const prodApi = import.meta.env.VITE_API_URL;
+    if (
+      prodApi &&
+      !prodApi.includes('localhost') &&
+      !prodApi.includes('127.0.0.1') &&
+      !prodApi.includes('10.') &&
+      !prodApi.includes('192.168.')
+    ) {
+      return prodApi;
+    }
+    // When served by Express in production or behind reverse proxy
+    return '/api/v1';
+  }
+
+  // 2. Development Mode: Adapt for localhost or local mobile WiFi IP testing
   if (import.meta.env.VITE_API_URL) {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.hostname &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1' &&
+      (import.meta.env.VITE_API_URL.includes('localhost') || import.meta.env.VITE_API_URL.includes('127.0.0.1'))
+    ) {
+      return import.meta.env.VITE_API_URL
+        .replace('localhost', window.location.hostname)
+        .replace('127.0.0.1', window.location.hostname);
+    }
     return import.meta.env.VITE_API_URL;
   }
-  if (typeof window !== 'undefined' && window.location.port !== '5050') {
-    return 'http://localhost:5050/api/v1';
+
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    return `http://${window.location.hostname}:5050/api/v1`;
   }
   return '/api/v1';
 };
@@ -50,6 +79,17 @@ apiClient.interceptors.response.use(
       localStorage.removeItem('fitcore_token');
       localStorage.removeItem('fitcore_user');
       // Do not hard reload if on landing page or public route
+    }
+
+    if (customError.message?.toLowerCase().includes('suspended')) {
+      const savedGym = localStorage.getItem('fitcore_gym');
+      if (savedGym) {
+        try {
+          const parsed = JSON.parse(savedGym);
+          parsed.status = 'suspended';
+          localStorage.setItem('fitcore_gym', JSON.stringify(parsed));
+        } catch (e) {}
+      }
     }
 
     return Promise.reject(customError);

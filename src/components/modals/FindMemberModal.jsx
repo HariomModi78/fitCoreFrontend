@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { X, Search, Phone, Calendar, ArrowRight, MessageSquare, User } from 'lucide-react';
 import Badge from '../ui/Badge';
+import Modal from '../ui/Modal';
 import apiClient from '../../api/apiClient';
 
 export const FindMemberModal = ({ isOpen, onClose, onSelectMemberForPayment }) => {
@@ -34,32 +35,31 @@ export const FindMemberModal = ({ isOpen, onClose, onSelectMemberForPayment }) =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[85vh]">
-        {/* Search Header */}
-        <div className="p-4 border-b border-gray-100 flex items-center gap-3">
-          <Search className="w-5 h-5 text-gray-400 shrink-0 ml-1" />
-          <input
-            autoFocus
-            type="text"
-            placeholder="Search member by name, phone, or code (e.g. FG-0001)..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-1 bg-transparent text-sm font-medium text-gray-900 outline-none placeholder:text-gray-400"
-          />
-          <button
-            onClick={() => {
-              setSearchTerm('');
-              onClose();
-            }}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-xl">
+      {/* Search Header */}
+      <div className="p-4 border-b border-gray-100 flex items-center gap-3 shrink-0">
+        <Search className="w-5 h-5 text-gray-400 shrink-0 ml-1" />
+        <input
+          autoFocus
+          type="text"
+          placeholder="Search member by name, phone, or code (e.g. FG-0001)..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="flex-1 bg-transparent text-sm font-medium text-gray-900 outline-none placeholder:text-gray-400"
+        />
+        <button
+          onClick={() => {
+            setSearchTerm('');
+            onClose();
+          }}
+          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Results List */}
-        <div className="p-4 overflow-y-auto space-y-2 flex-1 text-xs">
+      {/* Results List */}
+      <div className="p-4 overflow-y-auto space-y-2 flex-1 min-h-0 text-xs overscroll-contain">
           {isLoading ? (
             <div className="p-8 text-center text-gray-400">Searching database...</div>
           ) : members.length === 0 ? (
@@ -142,8 +142,7 @@ export const FindMemberModal = ({ isOpen, onClose, onSelectMemberForPayment }) =
             })
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

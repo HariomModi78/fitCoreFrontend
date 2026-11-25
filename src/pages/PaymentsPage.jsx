@@ -531,98 +531,199 @@ export const PaymentsPage = () => {
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
-                  <tr>
-                    <th className="py-3.5 px-5">Receipt No</th>
-                    <th className="py-3.5 px-4">Member</th>
-                    <th className="py-3.5 px-4">Plan</th>
-                    <th className="py-3.5 px-4">Amount</th>
-                    <th className="py-3.5 px-4">Method</th>
-                    <th className="py-3.5 px-4">Payment Date</th>
-                    <th className="py-3.5 px-4">Recorded By</th>
-                    <th className="py-3.5 px-5 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 font-medium">
-                  {payments.map((p) => (
-                    <tr key={p._id} className="hover:bg-gray-50/80 transition-colors">
-                      {/* Receipt No */}
-                      <td className="py-3.5 px-5">
-                        <div className="inline-flex items-center gap-1.5 font-mono font-bold text-gray-900 bg-gray-100/90 px-2 py-0.5 rounded-lg border border-gray-200/60">
-                          <span>{p.receiptNumber}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyReceipt(p.receiptNumber)}
-                            className="text-gray-400 hover:text-gray-600 transition-colors"
-                            title="Copy receipt number"
-                          >
-                            {copiedReceipt === p.receiptNumber ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
+                    <tr>
+                      <th className="py-3.5 px-5">Receipt No</th>
+                      <th className="py-3.5 px-4">Member</th>
+                      <th className="py-3.5 px-4">Plan</th>
+                      <th className="py-3.5 px-4">Amount</th>
+                      <th className="py-3.5 px-4">Method</th>
+                      <th className="py-3.5 px-4">Date & Time</th>
+                      <th className="py-3.5 px-4">Recorded By</th>
+                      <th className="py-3.5 px-5 text-right">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 font-medium">
+                    {payments.map((p) => (
+                      <tr key={p._id} className="hover:bg-gray-50/80 transition-colors">
+                        {/* Receipt No */}
+                        <td className="py-3.5 px-5">
+                          <div className="inline-flex items-center gap-1.5 font-mono font-bold text-gray-900 bg-gray-100/90 px-2 py-0.5 rounded-lg border border-gray-200/60">
+                            <span>{p.receiptNumber}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyReceipt(p.receiptNumber)}
+                              className="text-gray-400 hover:text-gray-600 transition-colors"
+                              title="Copy receipt number"
+                            >
+                              {copiedReceipt === p.receiptNumber ? (
+                                <Check className="w-3 h-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
 
-                      {/* Member */}
-                      <td className="py-3.5 px-4">
-                        <p className="font-bold text-gray-900">
+                        {/* Member */}
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-gray-900">
+                            {p.memberId?.name || 'Walk-in Member'}
+                          </p>
+                          <p className="text-[10px] text-gray-400 font-mono">
+                            {p.memberId?.memberCode ? `${p.memberId.memberCode} • ` : ''}
+                            {p.memberId?.phone || ''}
+                          </p>
+                        </td>
+
+                        {/* Plan */}
+                        <td className="py-3.5 px-4 text-gray-700">
+                          <span className="font-semibold text-gray-800">
+                            {p.subscriptionId?.planNameSnapshot || 'Membership'}
+                          </span>
+                        </td>
+
+                        {/* Amount */}
+                        <td className="py-3.5 px-4">
+                          <span className="font-extrabold text-emerald-600 text-sm">
+                            ₹{(p.amount || 0).toLocaleString()}
+                          </span>
+                        </td>
+
+                        {/* Method */}
+                        <td className="py-3.5 px-4">{getMethodBadge(p.paymentMethod)}</td>
+
+                        {/* Date & Time */}
+                        <td className="py-3.5 px-4 text-gray-600">
+                          <div className="font-semibold text-gray-900 text-xs">
+                            {p.paymentDate
+                              ? new Date(p.paymentDate).toLocaleDateString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : 'N/A'}
+                          </div>
+                          <div className="text-[10px] text-gray-400 font-mono">
+                            {p.paymentDate
+                              ? new Date(p.paymentDate).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true,
+                                })
+                              : ''}
+                          </div>
+                        </td>
+
+                        {/* Recorded By */}
+                        <td className="py-3.5 px-4 text-gray-500">
+                          <span className="text-[11px] font-semibold text-gray-700">
+                            {p.recordedByName || 'Admin'}
+                          </span>
+                        </td>
+
+                        {/* Receipt Action */}
+                        <td className="py-3.5 px-5 text-right">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            leftIcon={<Eye className="w-3.5 h-3.5 text-[#FF7A00]" />}
+                            onClick={() => handleViewReceipt(p._id)}
+                          >
+                            View
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card/Box View (Never overflows X-axis) */}
+              <div className="md:hidden divide-y divide-gray-100">
+                {payments.map((p) => (
+                  <div key={p._id} className="p-4 space-y-3 bg-white w-full">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-gray-900 text-sm">
                           {p.memberId?.name || 'Walk-in Member'}
                         </p>
-                        <p className="text-[10px] text-gray-400 font-mono">
+                        <p className="text-[11px] text-gray-400 font-mono">
                           {p.memberId?.memberCode ? `${p.memberId.memberCode} • ` : ''}
                           {p.memberId?.phone || ''}
                         </p>
-                      </td>
+                      </div>
+                      <span className="font-extrabold text-emerald-600 text-base">
+                        ₹{(p.amount || 0).toLocaleString()}
+                      </span>
+                    </div>
 
-                      {/* Plan */}
-                      <td className="py-3.5 px-4 text-gray-700">
-                        <span className="font-semibold text-gray-800">
+                    <div className="grid grid-cols-2 gap-2 p-2.5 bg-gray-50/80 rounded-xl text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-semibold">Plan</span>
+                        <span className="font-semibold text-gray-800 truncate block">
                           {p.subscriptionId?.planNameSnapshot || 'Membership'}
                         </span>
-                      </td>
-
-                      {/* Amount */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-extrabold text-emerald-600 text-sm">
-                          ₹{(p.amount || 0).toLocaleString()}
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-semibold">Payment Method</span>
+                        <div>{getMethodBadge(p.paymentMethod)}</div>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between pt-1 border-t border-gray-200/60 mt-0.5 text-[11px]">
+                        <span className="text-gray-500 font-mono">
+                          {p.paymentDate
+                            ? new Date(p.paymentDate).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              }) +
+                              ' ' +
+                              new Date(p.paymentDate).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true,
+                              })
+                            : 'N/A'}
                         </span>
-                      </td>
-
-                      {/* Method */}
-                      <td className="py-3.5 px-4">{getMethodBadge(p.paymentMethod)}</td>
-
-                      {/* Date */}
-                      <td className="py-3.5 px-4 text-gray-600">
-                        {p.paymentDate ? new Date(p.paymentDate).toLocaleDateString() : 'N/A'}
-                      </td>
-
-                      {/* Recorded By */}
-                      <td className="py-3.5 px-4 text-gray-500">
-                        <span className="text-[11px] font-semibold text-gray-700">
-                          {p.recordedByName || 'Admin'}
+                        <span className="text-gray-400 text-[10px]">
+                          By: {p.recordedByName || 'Admin'}
                         </span>
-                      </td>
+                      </div>
+                    </div>
 
-                      {/* Receipt Action */}
-                      <td className="py-3.5 px-5 text-right">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<Eye className="w-3.5 h-3.5 text-[#FF7A00]" />}
-                          onClick={() => handleViewReceipt(p._id)}
+                    <div className="flex items-center justify-between pt-1">
+                      <div className="inline-flex items-center gap-1 font-mono text-xs font-bold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-lg border border-gray-200">
+                        <span>{p.receiptNumber}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyReceipt(p.receiptNumber)}
+                          className="text-gray-400 hover:text-gray-600 ml-1"
                         >
-                          View
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                          {copiedReceipt === p.receiptNumber ? (
+                            <Check className="w-3 h-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<Eye className="w-3.5 h-3.5 text-[#FF7A00]" />}
+                        onClick={() => handleViewReceipt(p._id)}
+                      >
+                        Receipt
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
           {/* Pagination Footer */}
@@ -757,144 +858,263 @@ export const PaymentsPage = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
-                  <tr>
-                    <th className="py-3.5 px-5">Member</th>
-                    <th className="py-3.5 px-4">Plan</th>
-                    <th className="py-3.5 px-4">Payable</th>
-                    <th className="py-3.5 px-4">Paid</th>
-                    <th className="py-3.5 px-4">Balance Status</th>
-                    <th className="py-3.5 px-4">Promised / Reminder</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 font-medium">
-                  {filteredDues.map((item) => {
-                    const dueAmount = Number(item.dueAmount || 0);
-                    const isAdvance = dueAmount < 0;
-                    const isDue = dueAmount > 0;
+            <>
+              {/* Desktop Dues Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
+                    <tr>
+                      <th className="py-3.5 px-5">Member</th>
+                      <th className="py-3.5 px-4">Plan</th>
+                      <th className="py-3.5 px-4">Payable</th>
+                      <th className="py-3.5 px-4">Paid</th>
+                      <th className="py-3.5 px-4">Balance Status</th>
+                      <th className="py-3.5 px-4">Promised / Reminder</th>
+                      <th className="py-3.5 px-5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 font-medium">
+                    {filteredDues.map((item) => {
+                      const dueAmount = Number(item.dueAmount || 0);
+                      const isAdvance = dueAmount < 0;
+                      const isDue = dueAmount > 0;
 
-                    return (
-                      <tr key={item._id} className="hover:bg-gray-50/80 transition-colors">
-                        {/* Member Details */}
-                        <td className="py-3.5 px-5">
-                          <p className="font-bold text-gray-900">{item.member?.name || 'Member'}</p>
-                          <p className="text-[10px] text-gray-500 font-mono">
+                      return (
+                        <tr key={item._id} className="hover:bg-gray-50/80 transition-colors">
+                          {/* Member Details */}
+                          <td className="py-3.5 px-5">
+                            <p className="font-bold text-gray-900">{item.member?.name || 'Member'}</p>
+                            <p className="text-[10px] text-gray-500 font-mono">
+                              {item.member?.memberCode ? `${item.member.memberCode} • ` : ''}
+                              {item.member?.phone || 'No phone'}
+                            </p>
+                          </td>
+
+                          {/* Plan Snapshot */}
+                          <td className="py-3.5 px-4 font-semibold text-gray-800">
+                            {item.planName || 'Membership'}
+                          </td>
+
+                          {/* Payable */}
+                          <td className="py-3.5 px-4 text-gray-700">
+                            ₹{(item.payableAmount || 0).toLocaleString()}
+                          </td>
+
+                          {/* Paid */}
+                          <td className="py-3.5 px-4 text-emerald-600 font-semibold">
+                            ₹{(item.amountPaid || 0).toLocaleString()}
+                          </td>
+
+                          {/* Balance Status */}
+                          <td className="py-3.5 px-4">
+                            {isDue && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-rose-700 bg-rose-50 border border-rose-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                                ₹{dueAmount.toLocaleString()} Due
+                              </span>
+                            )}
+                            {isAdvance && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-cyan-700 bg-cyan-50 border border-cyan-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
+                                +₹{Math.abs(dueAmount).toLocaleString()} Advance Credit
+                              </span>
+                            )}
+                            {!isDue && !isAdvance && (
+                              <span className="text-emerald-600 font-bold">Settled</span>
+                            )}
+                          </td>
+
+                          {/* Promised Date / Due Reminder */}
+                          <td className="py-3.5 px-4">
+                            {isDue && item.dueReminderDate ? (
+                              <div className="space-y-0.5">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
+                                  <span>⏰</span>
+                                  {new Date(item.dueReminderDate).toLocaleDateString()}
+                                </span>
+                                {item.dueReminderNotes && (
+                                  <p className="text-[10px] text-gray-500 italic max-w-xs truncate">
+                                    "{item.dueReminderNotes}"
+                                  </p>
+                                )}
+                              </div>
+                            ) : isAdvance ? (
+                              <span className="text-[11px] font-medium text-cyan-600">
+                                Auto-adjusts on next renewal
+                              </span>
+                            ) : (
+                              <span className="text-gray-400 text-[11px]">No reminder set</span>
+                            )}
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-3.5 px-5 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              {isDue && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSendDueWhatsApp(item.member?._id)}
+                                    disabled={whatsappLoadingId === item.member?._id}
+                                    title="Send WhatsApp Due Reminder Message"
+                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-bold text-xs flex items-center gap-1 transition-all"
+                                  >
+                                    <MessageSquare className="w-3.5 h-3.5" />
+                                    <span>WhatsApp</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleOpenCollectDue(item.member?._id, dueAmount)
+                                    }
+                                    className="px-3 py-1.5 rounded-xl bg-[#171717] hover:bg-[#FF7A00] text-white font-bold text-xs flex items-center gap-1 transition-all shadow-xs"
+                                  >
+                                    <span>Collect ₹{dueAmount.toLocaleString()}</span>
+                                  </button>
+                                </>
+                              )}
+
+                              {isAdvance && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCollectTarget({
+                                      memberId: item.member?._id,
+                                      amount: '',
+                                    });
+                                    setIsRecordModalOpen(true);
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs flex items-center gap-1 transition-all"
+                                >
+                                  <span>+ Add Payment</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card/Box View (Never overflows X-axis) */}
+              <div className="md:hidden divide-y divide-gray-100">
+                {filteredDues.map((item) => {
+                  const dueAmount = Number(item.dueAmount || 0);
+                  const isAdvance = dueAmount < 0;
+                  const isDue = dueAmount > 0;
+
+                  return (
+                    <div key={item._id} className="p-4 space-y-3 bg-white w-full">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm">
+                            {item.member?.name || 'Member'}
+                          </p>
+                          <p className="text-[11px] text-gray-400 font-mono">
                             {item.member?.memberCode ? `${item.member.memberCode} • ` : ''}
                             {item.member?.phone || 'No phone'}
                           </p>
-                        </td>
-
-                        {/* Plan Snapshot */}
-                        <td className="py-3.5 px-4 font-semibold text-gray-800">
-                          {item.planName || 'Membership'}
-                        </td>
-
-                        {/* Payable */}
-                        <td className="py-3.5 px-4 text-gray-700">
-                          ₹{(item.payableAmount || 0).toLocaleString()}
-                        </td>
-
-                        {/* Paid */}
-                        <td className="py-3.5 px-4 text-emerald-600 font-semibold">
-                          ₹{(item.amountPaid || 0).toLocaleString()}
-                        </td>
-
-                        {/* Balance Status */}
-                        <td className="py-3.5 px-4">
+                        </div>
+                        <div>
                           {isDue && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-rose-700 bg-rose-50 border border-rose-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-xs text-rose-700 bg-rose-50 border border-rose-200">
                               ₹{dueAmount.toLocaleString()} Due
                             </span>
                           )}
                           {isAdvance && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-cyan-700 bg-cyan-50 border border-cyan-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
-                              +₹{Math.abs(dueAmount).toLocaleString()} Advance Credit
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-xs text-cyan-700 bg-cyan-50 border border-cyan-200">
+                              +₹{Math.abs(dueAmount).toLocaleString()} Adv
                             </span>
                           )}
                           {!isDue && !isAdvance && (
-                            <span className="text-emerald-600 font-bold">Settled</span>
+                            <span className="text-emerald-600 font-bold text-xs">Settled</span>
                           )}
-                        </td>
+                        </div>
+                      </div>
 
-                        {/* Promised Date / Due Reminder */}
-                        <td className="py-3.5 px-4">
-                          {isDue && item.dueReminderDate ? (
-                            <div className="space-y-0.5">
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
-                                <span>⏰</span>
-                                {new Date(item.dueReminderDate).toLocaleDateString()}
-                              </span>
-                              {item.dueReminderNotes && (
-                                <p className="text-[10px] text-gray-500 italic max-w-xs truncate">
-                                  "{item.dueReminderNotes}"
-                                </p>
-                              )}
-                            </div>
-                          ) : isAdvance ? (
-                            <span className="text-[11px] font-medium text-cyan-600">
-                              Auto-adjusts on next renewal
+                      <div className="grid grid-cols-3 gap-2 p-2.5 bg-gray-50/80 rounded-xl text-xs text-center">
+                        <div>
+                          <span className="text-[10px] text-gray-400 block font-semibold">Plan</span>
+                          <span className="font-bold text-gray-800 truncate block">
+                            {item.planName || 'Plan'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 block font-semibold">Payable</span>
+                          <span className="font-semibold text-gray-700">
+                            ₹{(item.payableAmount || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 block font-semibold">Paid</span>
+                          <span className="font-semibold text-emerald-600">
+                            ₹{(item.amountPaid || 0).toLocaleString()}
+                          </span>
+                        </div>
+
+                        {item.dueReminderDate && isDue && (
+                          <div className="col-span-3 text-left pt-1.5 border-t border-gray-200/60 mt-0.5 flex items-center justify-between text-[11px]">
+                            <span className="text-amber-800 font-semibold flex items-center gap-1">
+                              <span>⏰</span> Reminder: {new Date(item.dueReminderDate).toLocaleDateString()}
                             </span>
-                          ) : (
-                            <span className="text-gray-400 text-[11px]">No reminder set</span>
-                          )}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-3.5 px-5 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            {isDue && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleSendDueWhatsApp(item.member?._id)}
-                                  disabled={whatsappLoadingId === item.member?._id}
-                                  title="Send WhatsApp Due Reminder Message"
-                                  className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-bold text-xs flex items-center gap-1 transition-all"
-                                >
-                                  <MessageSquare className="w-3.5 h-3.5" />
-                                  <span>WhatsApp</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleOpenCollectDue(item.member?._id, dueAmount)
-                                  }
-                                  className="px-3 py-1.5 rounded-xl bg-[#171717] hover:bg-[#FF7A00] text-white font-bold text-xs flex items-center gap-1 transition-all shadow-xs"
-                                >
-                                  <span>Collect ₹{dueAmount.toLocaleString()}</span>
-                                </button>
-                              </>
-                            )}
-
-                            {isAdvance && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCollectTarget({
-                                    memberId: item.member?._id,
-                                    amount: '',
-                                  });
-                                  setIsRecordModalOpen(true);
-                                }}
-                                className="px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs flex items-center gap-1 transition-all"
-                              >
-                                <span>+ Add Payment</span>
-                              </button>
+                            {item.dueReminderNotes && (
+                              <span className="text-gray-500 italic truncate max-w-[150px]">
+                                "{item.dueReminderNotes}"
+                              </span>
                             )}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1">
+                        {isDue && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleSendDueWhatsApp(item.member?._id)}
+                              disabled={whatsappLoadingId === item.member?._id}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-bold text-xs flex items-center gap-1.5 transition"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>WhatsApp</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleOpenCollectDue(item.member?._id, dueAmount)
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-[#171717] hover:bg-[#FF7A00] text-white font-bold text-xs flex items-center gap-1 transition shadow-xs"
+                            >
+                              <span>Collect ₹{dueAmount.toLocaleString()}</span>
+                            </button>
+                          </>
+                        )}
+
+                        {isAdvance && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCollectTarget({
+                                memberId: item.member?._id,
+                                amount: '',
+                              });
+                              setIsRecordModalOpen(true);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-xs flex items-center gap-1 transition"
+                          >
+                            <span>+ Add Payment</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}

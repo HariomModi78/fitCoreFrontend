@@ -12,6 +12,11 @@ export const AuthProvider = ({ children }) => {
     const saved = localStorage.getItem('fitcore_gym');
     return saved ? JSON.parse(saved) : null;
   });
+  const [role, setRole] = useState(() => localStorage.getItem('fitcore_role') || 'owner');
+  const [permissions, setPermissions] = useState(() => {
+    const saved = localStorage.getItem('fitcore_permissions');
+    return saved ? JSON.parse(saved) : ['*'];
+  });
   const [token, setToken] = useState(() => localStorage.getItem('fitcore_token'));
   const [isLoading, setIsLoading] = useState(true);
 
@@ -24,7 +29,14 @@ export const AuthProvider = ({ children }) => {
           if (res.success && res.data) {
             setUser(res.data.user);
             setGym(res.data.activeGym);
+            const activeRole = res.data.role || (res.data.user?.isSuperAdmin ? 'owner' : 'staff');
+            const activePerms = res.data.permissions || (activeRole === 'owner' ? ['*'] : []);
+            setRole(activeRole);
+            setPermissions(activePerms);
+
             localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
+            localStorage.setItem('fitcore_role', activeRole);
+            localStorage.setItem('fitcore_permissions', JSON.stringify(activePerms));
             if (res.data.activeGym) {
               localStorage.setItem('fitcore_gym', JSON.stringify(res.data.activeGym));
               localStorage.setItem('fitcore_gym_id', res.data.activeGym._id);
@@ -33,13 +45,20 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (err) {
         console.error('Session validation error:', err);
-        localStorage.removeItem('fitcore_token');
-        localStorage.removeItem('fitcore_user');
-        localStorage.removeItem('fitcore_gym');
-        localStorage.removeItem('fitcore_gym_id');
-        setUser(null);
-        setGym(null);
-        setToken(null);
+        // Only clear session on 401 Unauthorized (token expired/invalid)
+        if (err.statusCode === 401) {
+          localStorage.removeItem('fitcore_token');
+          localStorage.removeItem('fitcore_user');
+          localStorage.removeItem('fitcore_gym');
+          localStorage.removeItem('fitcore_gym_id');
+          localStorage.removeItem('fitcore_role');
+          localStorage.removeItem('fitcore_permissions');
+          setUser(null);
+          setGym(null);
+          setToken(null);
+          setRole('staff');
+          setPermissions([]);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -51,11 +70,19 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await apiClient.post('/auth/login', { email, password });
     if (res.success && res.data) {
+      const activeRole = res.data.role || 'staff';
+      const activePerms = res.data.permissions || (activeRole === 'owner' ? ['*'] : []);
+
       setUser(res.data.user);
       setGym(res.data.activeGym);
       setToken(res.data.token);
+      setRole(activeRole);
+      setPermissions(activePerms);
+
       localStorage.setItem('fitcore_token', res.data.token);
       localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
+      localStorage.setItem('fitcore_role', activeRole);
+      localStorage.setItem('fitcore_permissions', JSON.stringify(activePerms));
       if (res.data.activeGym) {
         localStorage.setItem('fitcore_gym', JSON.stringify(res.data.activeGym));
         localStorage.setItem('fitcore_gym_id', res.data.activeGym._id);
@@ -67,11 +94,19 @@ export const AuthProvider = ({ children }) => {
   const register = async (formData) => {
     const res = await apiClient.post('/auth/register', formData);
     if (res.success && res.data) {
+      const activeRole = res.data.role || 'owner';
+      const activePerms = res.data.permissions || ['*'];
+
       setUser(res.data.user);
       setGym(res.data.gym);
       setToken(res.data.token);
+      setRole(activeRole);
+      setPermissions(activePerms);
+
       localStorage.setItem('fitcore_token', res.data.token);
       localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
+      localStorage.setItem('fitcore_role', activeRole);
+      localStorage.setItem('fitcore_permissions', JSON.stringify(activePerms));
       if (res.data.gym) {
         localStorage.setItem('fitcore_gym', JSON.stringify(res.data.gym));
         localStorage.setItem('fitcore_gym_id', res.data.gym._id);
@@ -88,15 +123,53 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUserData = (updatedUser) => {
+    setUser(updatedUser);
+    if (updatedUser) {
+      localStorage.setItem('fitcore_user', JSON.stringify(updatedUser));
+    }
+  };
+
+  const refreshUser = async () => {
+    try {
+      const res = await apiClient.get('/auth/me');
+      if (res.success && res.data) {
+        setUser(res.data.user);
+        const activeRole = res.data.role || 'staff';
+        const activePerms = res.data.permissions || (activeRole === 'owner' ? ['*'] : []);
+        setRole(activeRole);
+        setPermissions(activePerms);
+        localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
+        localStorage.setItem('fitcore_role', activeRole);
+        localStorage.setItem('fitcore_permissions', JSON.stringify(activePerms));
+        return res.data.user;
+      }
+    } catch (e) {
+      console.error('Failed to refresh user:', e);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('fitcore_token');
     localStorage.removeItem('fitcore_user');
     localStorage.removeItem('fitcore_gym');
     localStorage.removeItem('fitcore_gym_id');
+    localStorage.removeItem('fitcore_role');
+    localStorage.removeItem('fitcore_permissions');
     setUser(null);
     setGym(null);
     setToken(null);
+    setRole('staff');
+    setPermissions([]);
     window.location.href = '/login';
+  };
+
+  const isOwner = role === 'owner' || user?.isSuperAdmin === true;
+
+  const hasPermission = (perm) => {
+    if (isOwner) return true;
+    if (!permissions || !Array.isArray(permissions)) return false;
+    return permissions.includes(perm) || permissions.includes('*');
   };
 
   return (
@@ -105,6 +178,10 @@ export const AuthProvider = ({ children }) => {
         user,
         gym,
         token,
+        role,
+        permissions,
+        isOwner,
+        hasPermission,
         isLoading,
         isAuthenticated: !!token && !!user,
         login,
@@ -112,6 +189,8 @@ export const AuthProvider = ({ children }) => {
         logout,
         setGym,
         updateGymData,
+        updateUserData,
+        refreshUser,
       }}
     >
       {children}

@@ -6,6 +6,12 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
     const res = await apiClient.post('/saas/create-order', { planId });
     const { order, plan, gym } = res.data;
 
+    const isMockSandbox =
+      order.isSandbox ||
+      !order.keyId ||
+      order.keyId.includes('sandbox') ||
+      order.keyId.includes('placeholder');
+
     // 2. Configure Razorpay options
     const options = {
       key: order.keyId,
@@ -15,17 +21,32 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
       description: `${plan.name} (${plan.duration} ${plan.durationUnit})`,
       order_id: order.id,
       handler: async (response) => {
+        let resultData = null;
         try {
           // 3. Verify payment on server
           const verifyRes = await apiClient.post('/saas/verify-payment', {
             planId: plan._id,
+            gymId: gym?._id || localStorage.getItem('fitcore_gym_id'),
             razorpayOrderId: response.razorpay_order_id,
             razorpayPaymentId: response.razorpay_payment_id,
             razorpaySignature: response.razorpay_signature,
           });
-          if (onSuccess) onSuccess(verifyRes.data);
+          resultData = verifyRes.data || verifyRes;
         } catch (verifyErr) {
-          if (onError) onError(verifyErr.response?.data?.message || 'Payment verification failed');
+          const errMsg =
+            verifyErr.response?.data?.message ||
+            verifyErr.message ||
+            'Payment verification failed';
+          if (onError) onError(errMsg);
+          return;
+        }
+
+        if (onSuccess) {
+          try {
+            onSuccess(resultData);
+          } catch (callbackErr) {
+            console.error('Error executing onSuccess callback:', callbackErr);
+          }
         }
       },
       prefill: {
@@ -43,18 +64,19 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
       },
     };
 
-    if (window.Razorpay) {
+    if (!isMockSandbox && window.Razorpay) {
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', (resp) => {
         if (onError) onError(resp.error?.description || 'Payment failed');
       });
       rzp.open();
     } else {
-      // Fallback sandbox simulation if Razorpay SDK blocked by browser or offline
+      // Sandbox Mode: Fast, reliable simulated test checkout
+      console.log('[Razorpay Sandbox Mode]: Processing simulated test checkout for', plan.name);
       const verifyRes = await apiClient.post('/saas/verify-payment', {
         planId: plan._id,
         razorpayOrderId: order.id,
-        razorpayPaymentId: `pay_sandbox_${Date.now()}`,
+        razorpayPaymentId: `pay_test_${Date.now()}`,
         razorpaySignature: 'mock_signature_sandbox',
       });
       if (onSuccess) onSuccess(verifyRes.data);

@@ -1,13 +1,33 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, RotateCw, CheckCircle2, User, Calendar, CreditCard, Tag } from 'lucide-react';
+import {
+  X,
+  RotateCw,
+  CheckCircle2,
+  User,
+  Calendar,
+  CreditCard,
+  Tag,
+  Search,
+  Check,
+  ChevronRight,
+  Phone,
+  Clock,
+  AlertCircle,
+  Filter,
+} from 'lucide-react';
 import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import Select from '../ui/Select';
 import apiClient from '../../api/apiClient';
 
 export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient();
 
+  const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberId, setSelectedMemberId] = useState('');
+  const [memberSearchQuery, setMemberSearchQuery] = useState('');
+  const [memberFilterStatus, setMemberFilterStatus] = useState('all'); // 'all' | 'expired' | 'active'
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [discountAmount, setDiscountAmount] = useState('0');
@@ -15,20 +35,32 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const [amountPaid, setAmountPaid] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [dueReminderDays, setDueReminderDays] = useState('5');
-  const [dueReminderNotes, setDueReminderNotes] = useState('Member promised to pay in 5-6 days');
+  const [dueReminderNotes, setDueReminderNotes] = useState('Member promised to pay in 5 days');
   const [isReminderEnabled, setIsReminderEnabled] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // 1. Fetch real members
-  const { data: membersRes } = useQuery({
-    queryKey: ['members', 'for-renewal'],
+  // 1. Dynamic member search query (scalable for 2,000+ members)
+  const { data: memberSearchResults, isLoading: isSearchingMembers } = useQuery({
+    queryKey: ['members-search-for-renewal', memberSearchQuery, memberFilterStatus],
     queryFn: async () => {
-      const res = await apiClient.get('/members?limit=100');
-      return res.data;
+      const params = new URLSearchParams();
+      if (memberSearchQuery.trim()) {
+        params.append('search', memberSearchQuery.trim());
+      }
+      if (memberFilterStatus !== 'all') {
+        params.append('status', memberFilterStatus);
+      }
+      params.append('limit', '25');
+      const res = await apiClient.get(`/members?${params.toString()}`);
+      return res.data?.members || [];
     },
-    enabled: isOpen,
+    enabled: isOpen && !selectedMember,
+    staleTime: 1000 * 15,
   });
+
+  const members = memberSearchResults || [];
 
   // 2. Fetch real plans
   const { data: plansRes } = useQuery({
@@ -40,7 +72,6 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
     enabled: isOpen,
   });
 
-  const members = membersRes?.members || [];
   const plans = plansRes?.plans || [];
 
   const selectedPlan = plans.find((p) => p._id === selectedPlanId);
@@ -49,6 +80,14 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const payableAmount = Math.max(0, originalPrice - discount);
   const currentPaid = Math.max(0, parseFloat(amountPaid) || 0);
   const remainingDue = Math.max(0, payableAmount - currentPaid);
+
+  const handleDaysChange = (daysVal) => {
+    setDueReminderDays(daysVal);
+    const parsed = parseInt(daysVal, 10);
+    if (!isNaN(parsed) && parsed > 0) {
+      setDueReminderNotes(`Member promised to pay in ${parsed} ${parsed === 1 ? 'day' : 'days'}`);
+    }
+  };
 
   const getComputedReminderDate = () => {
     const days = parseInt(dueReminderDays, 10);
@@ -91,27 +130,72 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   });
 
   const resetForm = () => {
+    setSelectedMember(null);
     setSelectedMemberId('');
+    setMemberSearchQuery('');
+    setMemberFilterStatus('all');
     setSelectedPlanId('');
     setDiscountAmount('0');
     setDiscountReason('');
     setAmountPaid('');
     setDueReminderDays('5');
-    setDueReminderNotes('Member promised to pay in 5-6 days');
+    setDueReminderNotes('Member promised to pay in 5 days');
     setIsReminderEnabled(true);
+    setFieldErrors({});
     setErrorMsg('');
+  };
+
+  const handleSelectMember = (member) => {
+    setSelectedMember(member);
+    setSelectedMemberId(member._id);
+    if (fieldErrors.memberId) setFieldErrors((prev) => ({ ...prev, memberId: '' }));
+
+    // Smart expiry & start date pre-fill:
+    // If active and endDate in the future, start renewal day after current subscription ends
+    const sub = member.currentSubscriptionId;
+    if (sub && sub.endDate) {
+      const end = new Date(sub.endDate);
+      const today = new Date();
+      if (end > today) {
+        end.setDate(end.getDate() + 1);
+        setStartDate(end.toISOString().split('T')[0]);
+      } else {
+        setStartDate(today.toISOString().split('T')[0]);
+      }
+    } else {
+      setStartDate(new Date().toISOString().split('T')[0]);
+    }
+
+    // Auto-match existing plan
+    if (sub?.planNameSnapshot && plans.length > 0) {
+      const matched = plans.find(
+        (p) => p.name.toLowerCase() === sub.planNameSnapshot.toLowerCase()
+      );
+      if (matched) {
+        handlePlanChange(matched._id);
+      }
+    }
+  };
+
+  const handleClearMember = () => {
+    setSelectedMember(null);
+    setSelectedMemberId('');
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setErrorMsg('');
 
+    const newErrors = {};
     if (!selectedMemberId) {
-      setErrorMsg('Please select a member to renew.');
-      return;
+      newErrors.memberId = 'Please select a member to renew';
     }
     if (!selectedPlanId) {
-      setErrorMsg('Please select a membership plan.');
+      newErrors.planId = 'Please select a membership plan';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFieldErrors(newErrors);
       return;
     }
 
@@ -130,32 +214,39 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#FFF5EB] text-[#FF7A00] flex items-center justify-center">
-              <RotateCw className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#171717]">Renew Membership</h3>
-              <p className="text-xs text-gray-500">Extend subscription and collect payment</p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        resetForm();
+        onClose();
+      }}
+      maxWidth="max-w-lg"
+    >
+      {/* Header */}
+      <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#FFF5EB] text-[#FF7A00] flex items-center justify-center">
+            <RotateCw className="w-5 h-5" />
           </div>
-          <button
-            onClick={() => {
-              resetForm();
-              onClose();
-            }}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h3 className="text-base font-bold text-[#171717]">Renew Membership</h3>
+            <p className="text-xs text-gray-500">Extend subscription and collect payment</p>
+          </div>
         </div>
+        <button
+          onClick={() => {
+            resetForm();
+            onClose();
+          }}
+          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto text-xs flex-1">
+      {/* Form Body */}
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs flex-1 min-h-0 overscroll-contain max-h-[calc(100dvh-130px)] sm:max-h-[calc(88dvh-130px)]">
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-medium">
               {errorMsg}
@@ -169,41 +260,230 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {/* Member Selection */}
+          {/* Member Selection - Searchable Combobox for 2,000+ members */}
           <div>
-            <label className="block text-gray-700 font-semibold mb-1">Select Member *</label>
-            <select
-              required
-              value={selectedMemberId}
-              onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="w-full px-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs"
-            >
-              <option value="">-- Choose Member --</option>
-              {members.map((m) => (
-                <option key={m._id} value={m._id}>
-                  {m.name} ({m.memberCode}) • {m.phone} [{m.status}]
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-gray-700 font-semibold">
+                Select Member to Renew *
+              </label>
+              {selectedMember && (
+                <button
+                  type="button"
+                  onClick={handleClearMember}
+                  className="text-[11px] text-[#FF7A00] hover:underline font-semibold"
+                >
+                  Change Member
+                </button>
+              )}
+            </div>
+
+            {selectedMember ? (
+              // Selected Member Highlight Card
+              <div className="p-3 bg-gradient-to-r from-orange-50/70 to-amber-50/40 rounded-2xl border border-orange-200/80 flex items-start justify-between gap-3 shadow-xs">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#FF7A00] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                    {selectedMember.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-gray-900 text-sm truncate">
+                        {selectedMember.name}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white border border-gray-200 text-[10px] font-mono font-bold text-gray-600">
+                        {selectedMember.memberCode}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                          selectedMember.status === 'active'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {selectedMember.status}
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] text-gray-500 flex items-center gap-2 flex-wrap">
+                      <span className="flex items-center gap-1 font-mono">
+                        <Phone className="w-3 h-3 text-gray-400" />
+                        {selectedMember.phone}
+                      </span>
+                      {selectedMember.currentSubscriptionId?.planNameSnapshot && (
+                        <span>
+                          • Plan: <strong className="text-gray-700">{selectedMember.currentSubscriptionId.planNameSnapshot}</strong>
+                        </span>
+                      )}
+                      {selectedMember.currentSubscriptionId?.endDate && (
+                        <span>
+                          • Expiry: {new Date(selectedMember.currentSubscriptionId.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleClearMember}
+                  className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-white/80 transition shrink-0"
+                  title="Choose another member"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              // Search Input & Dropdown for finding member
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={memberSearchQuery}
+                    onChange={(e) => setMemberSearchQuery(e.target.value)}
+                    placeholder="Search 2,000+ members by Name, Mobile, or Code (e.g. FG-0001)..."
+                    className={`w-full pl-9 pr-8 py-2.5 rounded-xl border outline-none text-xs transition-colors ${
+                      fieldErrors.memberId
+                        ? 'border-red-400 bg-red-50/20 focus:border-red-500'
+                        : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                    }`}
+                  />
+                  {memberSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setMemberSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Filter Pills */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMemberFilterStatus('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
+                      memberFilterStatus === 'all'
+                        ? 'bg-[#171717] text-white shadow-xs'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMemberFilterStatus('expired')}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${
+                      memberFilterStatus === 'expired'
+                        ? 'bg-red-600 text-white shadow-xs'
+                        : 'bg-red-50 text-red-700 hover:bg-red-100'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                    Expired (Needs Renewal)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMemberFilterStatus('active')}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 ${
+                      memberFilterStatus === 'active'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    Active Members
+                  </button>
+                </div>
+
+                {/* Member Results List Box */}
+                <div className="max-h-48 sm:max-h-52 overflow-y-auto rounded-xl border border-gray-200 bg-white divide-y divide-gray-100 shadow-xs">
+                  {isSearchingMembers ? (
+                    <div className="p-4 text-center text-gray-400 text-xs flex items-center justify-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-[#FF7A00] border-t-transparent rounded-full animate-spin" />
+                      <span>Searching members...</span>
+                    </div>
+                  ) : members.length === 0 ? (
+                    <div className="p-4 text-center text-gray-400 text-xs">
+                      No members found matching &quot;{memberSearchQuery}&quot;. Try searching by phone or code.
+                    </div>
+                  ) : (
+                    members.map((m) => {
+                      const isExpired = m.status === 'expired';
+                      const planName = m.currentSubscriptionId?.planNameSnapshot;
+                      return (
+                        <div
+                          key={m._id}
+                          onClick={() => handleSelectMember(m)}
+                          className="p-2.5 hover:bg-orange-50/50 cursor-pointer flex items-center justify-between gap-3 transition-colors group"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                              isExpired ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
+                            }`}>
+                              {m.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-gray-900 group-hover:text-[#FF7A00] transition-colors truncate">
+                                  {m.name}
+                                </span>
+                                <span className="text-[10px] font-mono text-gray-400 bg-gray-100 px-1 rounded">
+                                  {m.memberCode}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-gray-400 flex items-center gap-2">
+                                <span className="font-mono">{m.phone}</span>
+                                {planName && <span>• {planName}</span>}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                isExpired
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {m.status}
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-gray-300 group-hover:text-[#FF7A00] transition-colors" />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+
+            {fieldErrors.memberId && (
+              <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                <span>⚠️</span> {fieldErrors.memberId}
+              </p>
+            )}
           </div>
 
           {/* Plan Selection */}
-          <div>
-            <label className="block text-gray-700 font-semibold mb-1">New Membership Plan *</label>
-            <select
-              required
-              value={selectedPlanId}
-              onChange={(e) => handlePlanChange(e.target.value)}
-              className="w-full px-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs"
-            >
-              <option value="">-- Choose Plan --</option>
-              {plans.map((p) => (
-                <option key={p._id} value={p._id}>
-                  {p.name} ({p.duration} {p.durationUnit}) - ₹{p.price.toLocaleString()}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="New Membership Plan *"
+            placeholder="-- Choose Plan --"
+            value={selectedPlanId}
+            error={fieldErrors.planId}
+            options={plans.map((p) => ({
+              value: p._id,
+              label: `${p.name} — ₹${p.price.toLocaleString()}`,
+              sublabel: `${p.duration} ${p.durationUnit} Duration`,
+              badge: `₹${p.price.toLocaleString()}`,
+            }))}
+            onChange={(e) => {
+              handlePlanChange(e.target.value);
+              if (fieldErrors.planId) setFieldErrors((prev) => ({ ...prev, planId: '' }));
+            }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -219,12 +499,13 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             <div>
               <label className="block text-gray-700 font-semibold mb-1">Discount Amount (₹)</label>
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
                 value={discountAmount}
                 onChange={(e) => {
-                  setDiscountAmount(e.target.value);
-                  const d = Math.min(originalPrice, parseFloat(e.target.value) || 0);
+                  const val = e.target.value.replace(/\D/g, '');
+                  setDiscountAmount(val);
+                  const d = Math.min(originalPrice, parseFloat(val) || 0);
                   setAmountPaid(String(Math.max(0, originalPrice - d)));
                 }}
                 className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs"
@@ -257,26 +538,26 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             <div>
               <label className="block text-gray-700 font-semibold mb-1">Initial Payment (₹)</label>
               <input
-                type="number"
-                min="0"
+                type="text"
+                inputMode="numeric"
                 value={amountPaid}
-                onChange={(e) => setAmountPaid(e.target.value)}
+                onChange={(e) => setAmountPaid(e.target.value.replace(/\D/g, ''))}
                 className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-gray-700 font-semibold mb-1">Payment Method</label>
-              <select
+              <Select
+                label="Payment Method"
                 value={paymentMethod}
+                options={[
+                  { value: 'cash', label: 'Cash' },
+                  { value: 'upi', label: 'UPI (GPay / PhonePe / Paytm)' },
+                  { value: 'card', label: 'Card / POS' },
+                  { value: 'bank_transfer', label: 'Bank Transfer' },
+                ]}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs"
-              >
-                <option value="cash">Cash</option>
-                <option value="upi">UPI</option>
-                <option value="card">Card / POS</option>
-                <option value="bank_transfer">Bank Transfer</option>
-              </select>
+              />
             </div>
           </div>
 
@@ -297,15 +578,16 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
 
           {/* Remaining Balance & Due Reminder Alert */}
           {remainingDue > 0 && (
-            <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-3 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+            <div className="p-3.5 sm:p-4 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-3 animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                   <span className="font-bold text-amber-950 text-xs">
-                    Remaining Due: ₹{remainingDue.toLocaleString()} (Partially Paid)
+                    Remaining Due: ₹{remainingDue.toLocaleString()}{' '}
+                    <span className="text-amber-700 font-semibold">(Partially Paid)</span>
                   </span>
                 </div>
-                <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-amber-900 select-none">
+                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-amber-900 select-none shrink-0">
                   <input
                     type="checkbox"
                     checked={isReminderEnabled}
@@ -322,54 +604,53 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
                     <label className="block text-[11px] font-bold text-amber-950 mb-1.5">
                       Send WhatsApp Due Notification After:
                     </label>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       {[3, 5, 7, 10].map((d) => (
                         <button
                           type="button"
                           key={d}
-                          onClick={() => setDueReminderDays(String(d))}
-                          className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                          onClick={() => handleDaysChange(String(d))}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                             dueReminderDays === String(d)
                               ? 'bg-[#171717] text-white shadow-xs'
-                              : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100'
+                              : 'bg-white text-gray-700 border border-amber-200 hover:bg-amber-100/50'
                           }`}
                         >
                           {d} Days
                         </button>
                       ))}
-                      <div className="flex items-center gap-1 pl-1">
+                      <div className="flex items-center gap-1.5 bg-white border border-amber-200 rounded-xl px-2.5 py-1 shadow-2xs">
                         <input
-                          type="number"
-                          min="1"
-                          max="60"
+                          type="text"
+                          inputMode="numeric"
                           placeholder="Days"
                           value={dueReminderDays}
-                          onChange={(e) => setDueReminderDays(e.target.value)}
-                          className="w-16 px-2 py-1 bg-white rounded-lg border border-gray-200 text-center font-bold text-xs outline-none focus:border-[#FF7A00]"
+                          onChange={(e) => handleDaysChange(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                          className="w-10 text-center font-bold text-xs outline-none text-gray-800 bg-transparent"
                         />
-                        <span className="text-[10px] text-gray-500 font-medium">days</span>
+                        <span className="text-[11px] text-gray-400 font-medium">days</span>
                       </div>
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-amber-900 mb-1">
-                      Promised Note / Reason (e.g. member said "5-6 din main de dunga"):
+                      Promised Note / Reason (e.g. member said &quot;5-6 din main de dunga&quot;):
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Bhai bola 5-6 din main de dunga"
+                      placeholder="e.g. Member promised to pay in 5 days"
                       value={dueReminderNotes}
                       onChange={(e) => setDueReminderNotes(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white rounded-xl border border-amber-200 focus:border-[#FF7A00] outline-none text-xs"
+                      className="w-full px-3 py-2 bg-white rounded-xl border border-amber-200/90 focus:border-[#FF7A00] outline-none text-xs"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-amber-800 bg-amber-100/60 p-2 rounded-xl">
-                    <span className="flex items-center gap-1 font-semibold">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-amber-900 bg-amber-100/70 p-2.5 rounded-xl">
+                    <span className="flex items-center gap-1.5 font-semibold">
                       <span>⏰</span> WhatsApp alert scheduled for:
                     </span>
-                    <strong className="text-amber-950">
+                    <strong className="text-amber-950 font-bold bg-white/70 px-2 py-0.5 rounded-md border border-amber-200/50 self-start sm:self-auto">
                       {getComputedReminderDate() || 'Select days'}
                     </strong>
                   </div>
@@ -378,31 +659,32 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {/* Footer Submit */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                resetForm();
-                onClose();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={renewMutation.isPending}
-            >
-              Confirm Renewal
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        {/* Footer Submit */}
+        <div className="p-4 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0 mt-auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              resetForm();
+              onClose();
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            isLoading={renewMutation.isPending}
+          >
+            Confirm Renewal
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

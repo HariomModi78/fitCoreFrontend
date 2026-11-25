@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import SaaSPaywall from '../components/saas/SaaSPaywall';
+import AccountSuspendedPage from '../pages/AccountSuspendedPage';
 
 export const ProtectedRoute = () => {
   const { isAuthenticated, isLoading, gym, user, updateGymData } = useAuth();
@@ -17,6 +18,16 @@ export const ProtectedRoute = () => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  // 1. Suspension barrier: If gym or user account is suspended by Super Admin, block all access
+  const isSuspended =
+    gym?.status === 'suspended' ||
+    user?.status === 'suspended' ||
+    gym?.saasStatus === 'suspended';
+
+  if (isSuspended) {
+    return <AccountSuspendedPage gym={gym} user={user} />;
   }
 
   if (gym && gym.onboardingCompleted === false && window.location.pathname !== '/onboarding') {

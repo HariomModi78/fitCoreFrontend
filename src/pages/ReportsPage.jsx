@@ -189,35 +189,70 @@ export const ReportsPage = () => {
             All member subscriptions are fully paid! Zero outstanding dues.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-500 uppercase font-semibold text-[10px]">
-                <tr>
-                  <th className="py-3 px-5">Member</th>
-                  <th className="py-3 px-4">Plan</th>
-                  <th className="py-3 px-4">Payable</th>
-                  <th className="py-3 px-4">Paid</th>
-                  <th className="py-3 px-5 text-right text-red-600">Due Balance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
-                {outstandingList.map((d, idx) => (
-                  <tr key={idx} className="hover:bg-gray-50">
-                    <td className="py-3 px-5">
-                      <p className="font-bold text-gray-900">{d.memberName}</p>
-                      <p className="text-[10px] text-gray-400 font-mono">{d.memberCode} • {d.phone}</p>
-                    </td>
-                    <td className="py-3 px-4 text-gray-700">{d.planName}</td>
-                    <td className="py-3 px-4 font-mono">₹{d.payableAmount.toLocaleString()}</td>
-                    <td className="py-3 px-4 font-mono text-emerald-600">₹{d.amountPaid.toLocaleString()}</td>
-                    <td className="py-3 px-5 text-right font-mono font-bold text-red-600">
-                      ₹{d.dueAmount.toLocaleString()}
-                    </td>
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 text-gray-500 uppercase font-semibold text-[10px]">
+                  <tr>
+                    <th className="py-3 px-5">Member</th>
+                    <th className="py-3 px-4">Plan</th>
+                    <th className="py-3 px-4">Payable</th>
+                    <th className="py-3 px-4">Paid</th>
+                    <th className="py-3 px-5 text-right text-red-600">Due Balance</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-medium">
+                  {outstandingList.map((d, idx) => (
+                    <tr key={idx} className="hover:bg-gray-50">
+                      <td className="py-3 px-5">
+                        <p className="font-bold text-gray-900">{d.memberName}</p>
+                        <p className="text-[10px] text-gray-400 font-mono">{d.memberCode} • {d.phone}</p>
+                      </td>
+                      <td className="py-3 px-4 text-gray-700">{d.planName}</td>
+                      <td className="py-3 px-4 font-mono">₹{d.payableAmount.toLocaleString()}</td>
+                      <td className="py-3 px-4 font-mono text-emerald-600">₹{d.amountPaid.toLocaleString()}</td>
+                      <td className="py-3 px-5 text-right font-mono font-bold text-red-600">
+                        ₹{d.dueAmount.toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card/Box View (Never overflows X-axis) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {outstandingList.map((d, idx) => (
+                <div key={idx} className="p-4 space-y-2.5 bg-white w-full">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-gray-900 text-sm">{d.memberName}</p>
+                      <p className="text-[11px] text-gray-400 font-mono">{d.memberCode} • {d.phone}</p>
+                    </div>
+                    <span className="font-extrabold text-red-600 text-sm">
+                      ₹{d.dueAmount.toLocaleString()} Due
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 p-2 bg-gray-50/80 rounded-xl text-xs text-center">
+                    <div>
+                      <span className="text-[10px] text-gray-400 block font-semibold">Plan</span>
+                      <span className="font-semibold text-gray-800 truncate block">{d.planName}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 block font-semibold">Payable</span>
+                      <span className="font-semibold text-gray-700">₹{d.payableAmount.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 block font-semibold">Paid</span>
+                      <span className="font-semibold text-emerald-600">₹{d.amountPaid.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

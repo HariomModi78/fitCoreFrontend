@@ -1,8 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Dumbbell, Building2, User, Mail, Phone, Lock, Eye, EyeOff, Sparkles, CheckCircle2 } from 'lucide-react';
+import {
+  Dumbbell,
+  Building2,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Eye,
+  EyeOff,
+  Sparkles,
+  CheckCircle2,
+  MessageSquare,
+  KeyRound,
+  ShieldCheck,
+  Check,
+} from 'lucide-react';
 import Button from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/apiClient';
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
@@ -16,19 +32,127 @@ export const RegisterPage = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
+
+  // WhatsApp OTP Verification state
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState('');
+  const [countdown, setCountdown] = useState(0);
+  const [otpMessage, setOtpMessage] = useState('');
+  const [otpError, setOtpError] = useState('');
+
+  useEffect(() => {
+    let timer;
+    if (countdown > 0) {
+      timer = setTimeout(() => setCountdown(countdown - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  // Handle Send WhatsApp OTP
+  const handleSendOtp = async () => {
+    setOtpError('');
+    setOtpMessage('');
+
+    if (!formData.phone.trim()) {
+      setOtpError('Please enter a 10-digit mobile number first');
+      return;
+    }
+
+    const cleanPhone = formData.phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setOtpError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+
+    try {
+      setIsSendingOtp(true);
+      const res = await apiClient.post('/auth/send-whatsapp-otp', {
+        phone: formData.phone.trim(),
+        purpose: 'phone_verification',
+      });
+
+      if (res.success) {
+        setOtpSent(true);
+        setOtpMessage(`Verification code sent to WhatsApp (${res.data?.maskedPhone || 'your mobile'})`);
+        setCountdown(60);
+      }
+    } catch (err) {
+      setOtpError(err.message || 'Failed to send WhatsApp OTP. Please try again.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  // Handle Verify WhatsApp OTP
+  const handleVerifyOtp = async () => {
+    setOtpError('');
+
+    if (!otp.trim() || otp.trim().length !== 6) {
+      setOtpError('Please enter the 6-digit OTP code');
+      return;
+    }
+
+    try {
+      setIsVerifyingOtp(true);
+      const res = await apiClient.post('/auth/verify-whatsapp-otp', {
+        phone: formData.phone.trim(),
+        otp: otp.trim(),
+        purpose: 'phone_verification',
+      });
+
+      if (res.success) {
+        setIsPhoneVerified(true);
+        setVerificationToken(res.data?.verificationToken || '');
+        setOtpMessage('Mobile number verified successfully via WhatsApp!');
+        setOtpError('');
+      }
+    } catch (err) {
+      setOtpError(err.message || 'Invalid or expired OTP code');
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!formData.name.trim() || !formData.gymName.trim() || !formData.email.trim() || !formData.password) {
-      setError('Please fill in all required fields.');
+    const newErrors = {};
+    if (!formData.gymName.trim()) {
+      newErrors.gymName = 'Please enter official gym name';
+    }
+    if (!formData.name.trim()) {
+      newErrors.name = 'Please enter owner / manager name';
+    }
+    if (!formData.phone.trim() || formData.phone.trim().length < 10) {
+      newErrors.phone = 'Please enter a valid 10-digit mobile number';
+    }
+    if (!formData.email.trim()) {
+      newErrors.email = 'Please enter work email address';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+    }
+    if (!formData.password || formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFieldErrors(newErrors);
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    // Require mobile verification via WhatsApp
+    if (!isPhoneVerified) {
+      setError('Please verify your mobile number via WhatsApp OTP before registering.');
+      if (!otpSent) {
+        handleSendOtp();
+      }
       return;
     }
 
@@ -40,6 +164,7 @@ export const RegisterPage = () => {
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         password: formData.password,
+        verificationToken,
       });
 
       // Redirect into gym setup procedure wizard
@@ -90,7 +215,7 @@ export const RegisterPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
             {/* Gym Information */}
             <div>
               <label className="block font-semibold text-gray-700 mb-1">
@@ -100,13 +225,24 @@ export const RegisterPage = () => {
                 <Building2 className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Iron Force Fitness Club"
                   value={formData.gymName}
-                  onChange={(e) => setFormData({ ...formData, gymName: e.target.value })}
-                  className="w-full pl-10 pr-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                  onChange={(e) => {
+                    setFormData({ ...formData, gymName: e.target.value });
+                    if (fieldErrors.gymName) setFieldErrors((prev) => ({ ...prev, gymName: '' }));
+                  }}
+                  className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                    fieldErrors.gymName
+                      ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                      : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                  }`}
                 />
               </div>
+              {fieldErrors.gymName && (
+                <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                  <span>⚠️</span> {fieldErrors.gymName}
+                </p>
+              )}
             </div>
 
             {/* Owner Information */}
@@ -119,29 +255,147 @@ export const RegisterPage = () => {
                   <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    required
                     placeholder="e.g. Arjun Singh"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full pl-10 pr-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                    onChange={(e) => {
+                      setFormData({ ...formData, name: e.target.value });
+                      if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: '' }));
+                    }}
+                    className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                      fieldErrors.name
+                        ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                        : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                    }`}
                   />
                 </div>
+                {fieldErrors.name && (
+                  <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                    <span>⚠️</span> {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">
-                  Phone Number *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-gray-700">Phone Number *</label>
+                  {isPhoneVerified ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <Check className="w-3 h-3" /> WhatsApp Verified
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-gray-400">WhatsApp OTP required</span>
+                  )}
+                </div>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="tel"
-                    required
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
+                    disabled={isPhoneVerified}
                     placeholder="e.g. 9876543210"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full pl-10 pr-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                    onChange={(e) => {
+                      const cleaned = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData({ ...formData, phone: cleaned });
+                      if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                      if (otpSent) setOtpSent(false);
+                      if (isPhoneVerified) setIsPhoneVerified(false);
+                    }}
+                    className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                      isPhoneVerified
+                        ? 'bg-emerald-50/40 text-emerald-900 border-emerald-200'
+                        : fieldErrors.phone
+                        ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                        : 'bg-gray-50 border-gray-200 focus:bg-white focus:border-[#FF7A00]'
+                    }`}
                   />
+                </div>
+                {fieldErrors.phone && (
+                  <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                    <span>⚠️</span> {fieldErrors.phone}
+                  </p>
+                )}
+
+                {/* Mobile Verification via WhatsApp OTP section */}
+                <div className="mt-2 space-y-2">
+                  {isPhoneVerified ? (
+                    <div className="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-800 text-[11px] flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Mobile verified via WhatsApp OTP</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPhoneVerified(false);
+                          setOtpSent(false);
+                          setOtp('');
+                          setVerificationToken('');
+                        }}
+                        className="text-[10px] text-emerald-700 hover:underline font-semibold"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  ) : !otpSent ? (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={isSendingOtp || !formData.phone.trim()}
+                      className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366]/20 font-bold text-xs transition border border-[#25D366]/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <MessageSquare className="w-4 h-4 text-[#25D366]" />
+                      {isSendingOtp ? 'Sending WhatsApp OTP...' : 'Verify Mobile via WhatsApp OTP'}
+                    </button>
+                  ) : (
+                    <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
+                        <MessageSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>Code sent to WhatsApp. Please check your messages.</span>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <KeyRound className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            maxLength={6}
+                            placeholder="Enter 6-digit OTP"
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            className="w-full pl-8 pr-2 py-1.5 bg-white rounded-lg border border-gray-200 text-xs font-mono font-bold tracking-wider outline-none focus:border-emerald-500"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={isVerifyingOtp || otp.length !== 6}
+                          onClick={handleVerifyOtp}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs disabled:opacity-50 transition"
+                        >
+                          {isVerifyingOtp ? 'Checking...' : 'Verify'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between text-[10px] text-gray-500 pt-0.5">
+                        <button
+                          type="button"
+                          disabled={countdown > 0 || isSendingOtp}
+                          onClick={handleSendOtp}
+                          className="text-emerald-700 hover:underline font-semibold disabled:text-gray-400 disabled:no-underline"
+                        >
+                          {countdown > 0 ? `Resend code in ${countdown}s` : 'Resend WhatsApp Code'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {otpError && (
+                    <p className="text-[11px] text-red-500 font-semibold">{otpError}</p>
+                  )}
+                  {otpMessage && !isPhoneVerified && (
+                    <p className="text-[11px] text-emerald-600 font-semibold">{otpMessage}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -156,13 +410,24 @@ export const RegisterPage = () => {
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
-                    required
                     placeholder="arjun@ironforce.com"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full pl-10 pr-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                    onChange={(e) => {
+                      setFormData({ ...formData, email: e.target.value });
+                      if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+                    }}
+                    className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                      fieldErrors.email
+                        ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                        : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                    }`}
                   />
                 </div>
+                {fieldErrors.email && (
+                  <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                    <span>⚠️</span> {fieldErrors.email}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -173,11 +438,17 @@ export const RegisterPage = () => {
                   <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    required
                     placeholder="Min 6 characters"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full pl-10 pr-10 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                    }}
+                    className={`w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                      fieldErrors.password
+                        ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                        : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                    }`}
                   />
                   <button
                     type="button"
@@ -187,6 +458,11 @@ export const RegisterPage = () => {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {fieldErrors.password && (
+                  <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                    <span>⚠️</span> {fieldErrors.password}
+                  </p>
+                )}
               </div>
             </div>
 

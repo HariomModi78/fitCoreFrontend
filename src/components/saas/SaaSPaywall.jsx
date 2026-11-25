@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert, Check, Sparkles, ArrowRight, Lock, RefreshCw } from 'lucide-react';
 import Button from '../ui/Button';
@@ -45,8 +46,21 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
     });
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto animate-fade-in select-none">
+  return createPortal(
+    <div
+      className="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-md overflow-y-auto animate-fade-in select-none"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100vw',
+        height: '100vh',
+        margin: 0,
+        zIndex: 99999,
+      }}
+    >
       <div className="bg-[#171717] border border-neutral-800 text-white rounded-3xl max-w-4xl w-full p-6 sm:p-10 shadow-2xl relative my-auto">
         {/* Header */}
         <div className="text-center max-w-xl mx-auto space-y-3 mb-8">
@@ -162,7 +176,8 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
           Instant activation via UPI, Debit/Credit Card, or NetBanking • Powered by Razorpay
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

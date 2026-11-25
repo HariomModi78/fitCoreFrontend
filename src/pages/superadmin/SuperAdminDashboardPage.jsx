@@ -1,0 +1,232 @@
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import {
+  Building2,
+  Users,
+  CreditCard,
+  Layers,
+  ArrowUpRight,
+  TrendingUp,
+  ShieldCheck,
+  AlertTriangle,
+  Clock,
+  Sparkles,
+  ExternalLink,
+} from 'lucide-react';
+import apiClient from '../../api/apiClient';
+
+export const SuperAdminDashboardPage = () => {
+  const { data: statsData, isLoading, error } = useQuery({
+    queryKey: ['superadmin-stats'],
+    queryFn: async () => {
+      const res = await apiClient.get('/superadmin/stats');
+      return res.data;
+    },
+  });
+
+  const summary = statsData?.summary || {};
+  const recentGyms = statsData?.recentGyms || [];
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-gray-400">
+        <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3" />
+        <span className="text-xs font-semibold">Loading platform telemetry...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+        Failed to load platform stats: {error.message}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Page Title & Status Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-bold uppercase tracking-wider mb-2">
+            <Sparkles className="w-3 h-3 text-indigo-400" /> Platform Command Center
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Platform Overview
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+            Real-time telemetry and management across all registered gym tenants and subscriptions.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            to="/superadmin/gyms"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/20"
+          >
+            <Building2 className="w-4 h-4" />
+            <span>Manage All Gyms</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Primary KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Total Gyms */}
+        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5 space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-400">Total Gym Tenants</span>
+            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+              <Building2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <span className="text-3xl font-black text-white">{summary.totalGyms || 0}</span>
+            <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-400">
+              <span className="text-emerald-400 font-bold">{summary.activeGyms || 0} active</span>
+              <span>•</span>
+              <span className="text-amber-400 font-bold">{summary.trialGyms || 0} on trial</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Estimated MRR */}
+        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5 space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-400">Estimated MRR (SaaS)</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <CreditCard className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <span className="text-3xl font-black text-white">
+              ₹{(summary.estimatedMRR || 0).toLocaleString('en-IN')}
+            </span>
+            <p className="text-[11px] text-gray-400 mt-1">Monthly Recurring Revenue</p>
+          </div>
+        </div>
+
+        {/* Platform Gym Members */}
+        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5 space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-400">Total Gym Members</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <span className="text-3xl font-black text-white">
+              {(summary.totalMembers || 0).toLocaleString('en-IN')}
+            </span>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-400 font-semibold">
+              <TrendingUp className="w-3.5 h-3.5" />
+              <span>{summary.activeMemberSubs || 0} active workout plans</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Suspended / Needs Attention */}
+        <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5 space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-400">Suspended / Inactive</span>
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <span className="text-3xl font-black text-white">{summary.suspendedGyms || 0}</span>
+            <p className="text-[11px] text-gray-400 mt-1">Requires subscription renewal</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Gym Tenants Section */}
+      <div className="bg-[#111827] border border-gray-800 rounded-3xl p-6 space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-white">Recently Registered Gym Tenants</h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Latest business registrations across the FitCore SaaS network.
+            </p>
+          </div>
+          <Link
+            to="/superadmin/gyms"
+            className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+          >
+            <span>View All</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="text-[11px] text-gray-400 uppercase tracking-wider border-b border-gray-800">
+              <tr>
+                <th className="py-3 px-3">Gym Name</th>
+                <th className="py-3 px-3">Owner Contact</th>
+                <th className="py-3 px-3">WhatsApp Status</th>
+                <th className="py-3 px-3">Tenant Status</th>
+                <th className="py-3 px-3 text-right">Registered</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-800/60 font-medium text-gray-300">
+              {recentGyms.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-gray-500">
+                    No gym tenants found.
+                  </td>
+                </tr>
+              ) : (
+                recentGyms.map((g) => (
+                  <tr key={g._id} className="hover:bg-gray-800/30 transition">
+                    <td className="py-3 px-3 font-bold text-white">
+                      <div>{g.name}</div>
+                      <span className="text-[10px] font-mono text-gray-500">/{g.slug}</span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div>{g.ownerId?.name || 'Owner'}</div>
+                      <div className="text-[11px] text-gray-400 font-mono">
+                        {g.ownerId?.email || g.email}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      {g.ownerId?.phoneVerified ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          <ShieldCheck className="w-3 h-3 text-emerald-400" /> Verified
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-800 text-gray-400">
+                          Unverified
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          g.status === 'active'
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            : g.status === 'trial'
+                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                        }`}
+                      >
+                        {g.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-right text-gray-500 font-mono text-[11px]">
+                      {g.createdAt ? new Date(g.createdAt).toLocaleDateString() : 'N/A'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SuperAdminDashboardPage;

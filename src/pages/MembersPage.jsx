@@ -16,19 +16,24 @@ import {
   Phone,
   Mail,
   MessageSquare,
+  Megaphone,
 } from 'lucide-react';
 import StatCard from '../components/ui/StatCard';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import apiClient from '../api/apiClient';
 import AddMemberModal from '../components/modals/AddMemberModal';
+import SendBroadcastModal from '../components/modals/SendBroadcastModal';
+import { useAuth } from '../context/AuthContext';
 
 export const MembersPage = () => {
   const queryClient = useQueryClient();
+  const { isOwner, hasPermission } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
 
   // Fetch real members from DB
   const { data: membersResponse, isLoading } = useQuery({
@@ -117,13 +122,26 @@ export const MembersPage = () => {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          leftIcon={<Plus className="w-4 h-4" />}
-          onClick={() => setIsAddModalOpen(true)}
-        >
-          Add Member
-        </Button>
+        <div className="flex items-center gap-2">
+          {(isOwner || hasPermission('send_notifications')) && (
+            <Button
+              variant="secondary"
+              leftIcon={<Megaphone className="w-4 h-4 text-[#FF7A00]" />}
+              onClick={() => setIsBroadcastModalOpen(true)}
+            >
+              Broadcast Alert
+            </Button>
+          )}
+          {(isOwner || hasPermission('manage_members')) && (
+            <Button
+              variant="primary"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setIsAddModalOpen(true)}
+            >
+              Add Member
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* 4 Metric Cards */}
@@ -254,151 +272,270 @@ export const MembersPage = () => {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="py-3.5 px-5">Member</th>
-                  <th className="py-3.5 px-4">Member Code</th>
-                  <th className="py-3.5 px-4">Phone</th>
-                  <th className="py-3.5 px-4">Membership Plan</th>
-                  <th className="py-3.5 px-4">Expiry Date</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
-                {members.map((member) => {
-                  const currentSub = member.currentSubscriptionId;
-                  const planName = currentSub?.planNameSnapshot || 'No Active Plan';
-                  const expiryDate = currentSub?.endDate
-                    ? new Date(currentSub.endDate).toLocaleDateString()
-                    : 'N/A';
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3.5 px-5">Member</th>
+                    <th className="py-3.5 px-4">Member Code</th>
+                    <th className="py-3.5 px-4">Phone</th>
+                    <th className="py-3.5 px-4">Membership Plan</th>
+                    <th className="py-3.5 px-4">Expiry Date</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-medium">
+                  {members.map((member) => {
+                    const currentSub = member.currentSubscriptionId;
+                    const planName = currentSub?.planNameSnapshot || 'No Active Plan';
+                    const expiryDate = currentSub?.endDate
+                      ? new Date(currentSub.endDate).toLocaleDateString()
+                      : 'N/A';
 
-                  return (
-                    <tr key={member._id} className="hover:bg-gray-50/80 transition-colors">
-                      {/* Member Info */}
-                      <td className="py-3 px-5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-neutral-200 text-neutral-700 font-bold flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-gray-200">
-                            {member.avatar ? (
-                              <img
-                                src={member.avatar}
-                                alt={member.name}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
+                    return (
+                      <tr key={member._id} className="hover:bg-gray-50/80 transition-colors">
+                        {/* Member Info */}
+                        <td className="py-3 px-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full bg-neutral-200 text-neutral-700 font-bold flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-gray-200">
+                              {member.avatar ? (
+                                <img
+                                  src={member.avatar}
+                                  alt={member.name}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                <span>{member.name.charAt(0).toUpperCase()}</span>
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-semibold text-gray-900 text-xs sm:text-sm">
+                                {member.name}
+                              </p>
+                              <p className="text-[11px] text-gray-400">
+                                {member.email || 'No email provided'}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Code */}
+                        <td className="py-3 px-4 font-mono font-bold text-gray-800">
+                          {member.memberCode}
+                        </td>
+
+                        {/* Phone */}
+                        <td className="py-3 px-4 text-gray-600">
+                          <span className="flex items-center gap-1.5">
+                            <Phone className="w-3 h-3 text-gray-400" />
+                            {member.phone}
+                          </span>
+                        </td>
+
+                        {/* Plan */}
+                        <td className="py-3 px-4">
+                          <Badge
+                            variant={
+                              planName.toLowerCase().includes('quarter')
+                                ? 'quarterly'
+                                : planName.toLowerCase().includes('half')
+                                ? 'halfYearly'
+                                : 'monthly'
+                            }
+                            dot={false}
+                          >
+                            {planName}
+                          </Badge>
+                        </td>
+
+                        {/* Expiry */}
+                        <td className="py-3 px-4 text-gray-700 font-medium">
+                          {expiryDate}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-4 space-y-1">
+                          <div>
+                            <Badge
+                              variant={
+                                member.status === 'active'
+                                  ? 'active'
+                                  : member.status === 'expired'
+                                  ? 'expired'
+                                  : 'pending'
+                              }
+                            >
+                              {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
+                            </Badge>
+                          </div>
+
+                          {/* Positive Due */}
+                          {Number(member.dueAmount) > 0 && (
+                            <div>
+                              <span
+                                title={
+                                  currentSub?.dueReminderDate
+                                    ? `Reminder: ${new Date(currentSub.dueReminderDate).toLocaleDateString()} (${currentSub.dueReminderNotes || 'Promised'})`
+                                    : 'Pending Balance Due'
+                                }
+                                className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold inline-flex items-center gap-1"
+                              >
+                                <span>₹{Number(member.dueAmount).toLocaleString()} Due</span>
+                                {currentSub?.dueReminderDate && <span>⏰</span>}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Negative Due = Overpaid Advance Balance */}
+                          {Number(member.dueAmount) < 0 && (
+                            <div>
+                              <span
+                                title="Member has an advance payment credit balance"
+                                className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold inline-flex items-center gap-1"
+                              >
+                                <span>₹{Math.abs(Number(member.dueAmount)).toLocaleString()} Advance</span>
+                                <span>✨</span>
+                              </span>
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="py-3 px-5 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            {member.phone && (isOwner || hasPermission('send_notifications')) && (
+                              <button
+                                type="button"
+                                title="Send WhatsApp Renewal Alert"
+                                onClick={() => handleSendMemberWhatsApp(member._id)}
+                                className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                              >
+                                <MessageSquare className="w-4 h-4" />
+                              </button>
+                            )}
+                            {(isOwner || hasPermission('manage_members')) && (
+                              <button
+                                title="Archive Member"
+                                onClick={() => {
+                                  if (window.confirm(`Are you sure you want to archive ${member.name}?`)) {
+                                    archiveMutation.mutate(member._id);
+                                  }
                                 }}
-                              />
-                            ) : (
-                              <span>{member.name.charAt(0).toUpperCase()}</span>
+                                className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             )}
                           </div>
-                          <div>
-                            <p className="font-semibold text-gray-900 text-xs sm:text-sm">
-                              {member.name}
-                            </p>
-                            <p className="text-[11px] text-gray-400">
-                              {member.email || 'No email provided'}
-                            </p>
-                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card/Box View (Never overflows X-axis) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {members.map((member) => {
+                const currentSub = member.currentSubscriptionId;
+                const planName = currentSub?.planNameSnapshot || 'No Active Plan';
+                const expiryDate = currentSub?.endDate
+                  ? new Date(currentSub.endDate).toLocaleDateString()
+                  : 'N/A';
+
+                return (
+                  <div key={member._id} className="p-4 space-y-3 bg-white w-full">
+                    {/* Top Row: Avatar, Name, Member Code, Status Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-neutral-200 text-neutral-700 font-bold flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-gray-200">
+                          {member.avatar ? (
+                            <img
+                              src={member.avatar}
+                              alt={member.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <span>{member.name.charAt(0).toUpperCase()}</span>
+                          )}
                         </div>
-                      </td>
+                        <div className="min-w-0">
+                          <p className="font-bold text-gray-900 text-sm truncate">
+                            {member.name}
+                          </p>
+                          <p className="text-[11px] text-gray-400 font-mono truncate">
+                            {member.memberCode}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          member.status === 'active'
+                            ? 'active'
+                            : member.status === 'expired'
+                            ? 'expired'
+                            : 'pending'
+                        }
+                      >
+                        {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
+                      </Badge>
+                    </div>
 
-                      {/* Code */}
-                      <td className="py-3 px-4 font-mono font-bold text-gray-800">
-                        {member.memberCode}
-                      </td>
-
-                      {/* Phone */}
-                      <td className="py-3 px-4 text-gray-600">
-                        <span className="flex items-center gap-1.5">
+                    {/* Middle Info Grid: Plan, Expiry Date */}
+                    <div className="grid grid-cols-2 gap-2 p-3 bg-gray-50/80 rounded-xl text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-semibold">Plan</span>
+                        <span className="font-bold text-gray-800">{planName}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-semibold">Expires</span>
+                        <span className="font-semibold text-gray-700">{expiryDate}</span>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between pt-2 border-t border-gray-200/60 mt-1">
+                        <span className="flex items-center gap-1.5 text-gray-600 font-mono">
                           <Phone className="w-3 h-3 text-gray-400" />
                           {member.phone}
                         </span>
-                      </td>
-
-                      {/* Plan */}
-                      <td className="py-3 px-4">
-                        <Badge
-                          variant={
-                            planName.toLowerCase().includes('quarter')
-                              ? 'quarterly'
-                              : planName.toLowerCase().includes('half')
-                              ? 'halfYearly'
-                              : 'monthly'
-                          }
-                          dot={false}
-                        >
-                          {planName}
-                        </Badge>
-                      </td>
-
-                      {/* Expiry */}
-                      <td className="py-3 px-4 text-gray-700 font-medium">
-                        {expiryDate}
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-3 px-4 space-y-1">
-                        <div>
-                          <Badge
-                            variant={
-                              member.status === 'active'
-                                ? 'active'
-                                : member.status === 'expired'
-                                ? 'expired'
-                                : 'pending'
-                            }
-                          >
-                            {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
-                          </Badge>
-                        </div>
-
-                        {/* Positive Due */}
                         {Number(member.dueAmount) > 0 && (
-                          <div>
-                            <span
-                              title={
-                                currentSub?.dueReminderDate
-                                  ? `Reminder: ${new Date(currentSub.dueReminderDate).toLocaleDateString()} (${currentSub.dueReminderNotes || 'Promised'})`
-                                  : 'Pending Balance Due'
-                              }
-                              className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold inline-flex items-center gap-1"
-                            >
-                              <span>₹{Number(member.dueAmount).toLocaleString()} Due</span>
-                              {currentSub?.dueReminderDate && <span>⏰</span>}
-                            </span>
-                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold">
+                            ₹{Number(member.dueAmount).toLocaleString()} Due
+                          </span>
                         )}
-
-                        {/* Negative Due = Overpaid Advance Balance */}
                         {Number(member.dueAmount) < 0 && (
-                          <div>
-                            <span
-                              title="Member has an advance payment credit balance"
-                              className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold inline-flex items-center gap-1"
-                            >
-                              <span>₹{Math.abs(Number(member.dueAmount)).toLocaleString()} Advance</span>
-                              <span>✨</span>
-                            </span>
-                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold">
+                            ₹{Math.abs(Number(member.dueAmount)).toLocaleString()} Advance
+                          </span>
                         )}
-                      </td>
+                      </div>
+                    </div>
 
-                      {/* Actions */}
-                      <td className="py-3 px-5 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {member.phone && (
-                            <button
-                              type="button"
-                              title="Send WhatsApp Renewal Alert"
-                              onClick={() => handleSendMemberWhatsApp(member._id)}
-                              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                            </button>
-                          )}
+                    {/* Actions */}
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[11px] text-gray-400 truncate max-w-[180px]">
+                        {member.email || 'No email provided'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {member.phone && (isOwner || hasPermission('send_notifications')) && (
+                          <button
+                            type="button"
+                            onClick={() => handleSendMemberWhatsApp(member._id)}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold flex items-center gap-1.5 transition"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </button>
+                        )}
+                        {(isOwner || hasPermission('manage_members')) && (
                           <button
                             title="Archive Member"
                             onClick={() => {
@@ -406,18 +543,18 @@ export const MembersPage = () => {
                                 archiveMutation.mutate(member._id);
                               }
                             }}
-                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            className="p-1.5 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
 
         {/* Real Pagination Footer */}
@@ -450,6 +587,11 @@ export const MembersPage = () => {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         plans={plansData?.plans || []}
+      />
+
+      <SendBroadcastModal
+        isOpen={isBroadcastModalOpen}
+        onClose={() => setIsBroadcastModalOpen(false)}
       />
     </div>
   );

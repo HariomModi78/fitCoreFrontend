@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Receipt, Plus, Trash2, Calendar, Tag, TrendingDown } from 'lucide-react';
 import StatCard from '../components/ui/StatCard';
 import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
 import apiClient from '../api/apiClient';
 import AddExpenseModal from '../components/modals/AddExpenseModal';
 
@@ -103,22 +104,25 @@ export const ExpensesPage = () => {
       {/* Filter Row */}
       <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-gray-100 shadow-subtle">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-gray-500">Filter by:</span>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 outline-none"
-          >
-            <option value="all">All Categories</option>
-            <option value="rent">Rent</option>
-            <option value="electricity">Electricity / Power</option>
-            <option value="equipment">Equipment</option>
-            <option value="maintenance">Maintenance</option>
-            <option value="staff_salary">Staff Salary</option>
-            <option value="cleaning">Cleaning</option>
-            <option value="marketing">Marketing</option>
-            <option value="other">Other</option>
-          </select>
+          <span className="text-xs font-semibold text-gray-500 whitespace-nowrap">Filter by:</span>
+          <div className="w-44 sm:w-52">
+            <Select
+              size="sm"
+              value={selectedCategory}
+              options={[
+                { value: 'all', label: 'All Categories' },
+                { value: 'rent', label: 'Rent' },
+                { value: 'electricity', label: 'Electricity / Power' },
+                { value: 'equipment', label: 'Equipment' },
+                { value: 'maintenance', label: 'Maintenance' },
+                { value: 'staff_salary', label: 'Staff Salary' },
+                { value: 'cleaning', label: 'Cleaning' },
+                { value: 'marketing', label: 'Marketing' },
+                { value: 'other', label: 'Other' },
+              ]}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+            />
+          </div>
         </div>
 
         <span className="text-xs text-gray-400">{expenses.length} records</span>
@@ -144,64 +148,113 @@ export const ExpensesPage = () => {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="py-3.5 px-5">Expense Title</th>
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Amount</th>
-                  <th className="py-3.5 px-4">Date</th>
-                  <th className="py-3.5 px-4">Recorded By</th>
-                  <th className="py-3.5 px-5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
-                {expenses.map((e) => (
-                  <tr key={e._id} className="hover:bg-gray-50/80 transition-colors">
-                    <td className="py-3.5 px-5">
-                      <p className="font-bold text-gray-900">{e.title}</p>
-                      {e.description && (
-                        <p className="text-[10px] text-gray-400">{e.description}</p>
-                      )}
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase bg-gray-100 text-gray-700 border border-gray-200">
-                        {e.category.replace('_', ' ')}
-                      </span>
-                    </td>
-
-                    <td className="py-3.5 px-4 font-bold text-rose-600">
-                      ₹{e.amount.toLocaleString()}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-gray-600">
-                      {new Date(e.date).toLocaleDateString()}
-                    </td>
-
-                    <td className="py-3.5 px-4 text-gray-500">
-                      {e.recordedByName || 'Admin'}
-                    </td>
-
-                    <td className="py-3.5 px-5 text-right">
-                      <button
-                        title="Delete Expense"
-                        onClick={() => {
-                          if (window.confirm(`Delete expense "${e.title}"?`)) {
-                            deleteExpenseMutation.mutate(e._id);
-                          }
-                        }}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50/75 border-b border-gray-100 text-gray-500 font-semibold uppercase tracking-wider text-[11px]">
+                  <tr>
+                    <th className="py-3.5 px-5">Expense Title</th>
+                    <th className="py-3.5 px-4">Category</th>
+                    <th className="py-3.5 px-4">Amount</th>
+                    <th className="py-3.5 px-4">Date</th>
+                    <th className="py-3.5 px-4">Recorded By</th>
+                    <th className="py-3.5 px-5 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-medium">
+                  {expenses.map((e) => (
+                    <tr key={e._id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <p className="font-bold text-gray-900">{e.title}</p>
+                        {e.description && (
+                          <p className="text-[10px] text-gray-400">{e.description}</p>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase bg-gray-100 text-gray-700 border border-gray-200">
+                          {e.category.replace('_', ' ')}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 font-bold text-rose-600">
+                        ₹{e.amount.toLocaleString()}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-gray-600">
+                        {new Date(e.date).toLocaleDateString()}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-gray-500">
+                        {e.recordedByName || 'Admin'}
+                      </td>
+
+                      <td className="py-3.5 px-5 text-right">
+                        <button
+                          title="Delete Expense"
+                          onClick={() => {
+                            if (window.confirm(`Delete expense "${e.title}"?`)) {
+                              deleteExpenseMutation.mutate(e._id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card/Box View (Never overflows X-axis) */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {expenses.map((e) => (
+                <div key={e._id} className="p-4 space-y-2.5 bg-white w-full">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-gray-900 text-sm">{e.title}</p>
+                      {e.description && (
+                        <p className="text-[11px] text-gray-400 mt-0.5">{e.description}</p>
+                      )}
+                    </div>
+                    <span className="font-extrabold text-rose-600 text-base">
+                      ₹{e.amount.toLocaleString()}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs p-2.5 bg-gray-50/80 rounded-xl">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-white text-gray-700 border border-gray-200">
+                      {e.category.replace('_', ' ')}
+                    </span>
+                    <span className="text-gray-500 text-[11px]">
+                      {new Date(e.date).toLocaleDateString()}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[11px] text-gray-400">
+                      By: {e.recordedByName || 'Admin'}
+                    </span>
+                    <button
+                      title="Delete Expense"
+                      onClick={() => {
+                        if (window.confirm(`Delete expense "${e.title}"?`)) {
+                          deleteExpenseMutation.mutate(e._id);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 flex items-center gap-1 text-xs"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
 

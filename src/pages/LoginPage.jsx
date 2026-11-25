@@ -13,14 +13,23 @@ export const LoginPage = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    if (!formData.email.trim() || !formData.password) {
-      setError('Email and password are required');
+    const newErrors = {};
+    if (!formData.email.trim()) {
+      newErrors.email = 'Please enter your email address';
+    }
+    if (!formData.password) {
+      newErrors.password = 'Please enter your password';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFieldErrors(newErrors);
       return;
     }
 
@@ -75,38 +84,55 @@ export const LoginPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-gray-700 mb-1">Email Address</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
-                  required
                   placeholder="owner@yourgym.com"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full pl-10 pr-3 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+                  }}
+                  className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                    fieldErrors.email
+                      ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                      : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                  }`}
                 />
               </div>
+              {fieldErrors.email && (
+                <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                  <span>⚠️</span> {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block font-semibold text-gray-700">Password</label>
-                <a href="#" className="text-[11px] font-semibold text-[#FF7A00] hover:underline">
+                <Link to="/forgot-password" className="text-[11px] font-semibold text-[#FF7A00] hover:underline">
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full pl-10 pr-10 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none text-xs sm:text-sm"
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  }}
+                  className={`w-full pl-10 pr-10 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
+                    fieldErrors.password
+                      ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                      : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
+                  }`}
                 />
                 <button
                   type="button"
@@ -116,6 +142,11 @@ export const LoginPage = () => {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {fieldErrors.password && (
+                <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                  <span>⚠️</span> {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <Button

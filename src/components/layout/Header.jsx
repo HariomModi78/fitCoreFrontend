@@ -46,7 +46,7 @@ export const Header = ({ onOpenMobileMenu }) => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 sm:px-8 py-3.5 flex items-center justify-between">
       {/* Left: Mobile hamburger & Search bar */}
       <div className="flex items-center gap-3 sm:gap-6 flex-1 max-w-xl">
         <button
@@ -103,7 +103,7 @@ export const Header = ({ onOpenMobileMenu }) => {
           </button>
 
           {gymSelectorOpen && (
-            <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-gray-100 py-1.5 z-[60] animate-in fade-in slide-in-from-top-2">
+            <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-gray-100 py-1.5 z-50 animate-in fade-in slide-in-from-top-2">
               <div className="px-3.5 py-2.5 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                   Active Tenant

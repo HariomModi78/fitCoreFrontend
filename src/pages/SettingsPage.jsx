@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Settings,
@@ -20,12 +21,16 @@ import {
   ShieldPlus,
   Lock,
   CreditCard,
+  Phone,
+  KeyRound,
+  ShieldCheck,
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { launchRazorpayPayment } from '../utils/razorpay';
 import SuperadminPlanModal from '../components/modals/SuperadminPlanModal';
+import Modal from '../components/ui/Modal';
 
 const ALLOWED_VARIABLES = [
   '{memberName}',
@@ -66,13 +71,100 @@ export const checkTemplateErrors = (text) => {
 
 export const SettingsPage = () => {
   const queryClient = useQueryClient();
-  const { user, gym, setGym, updateGymData } = useAuth();
+  const { user, gym, setGym, updateGymData, refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
   const [successMessage, setSuccessMessage] = useState('');
   const [scanResult, setScanResult] = useState(null);
   const [isSuperPlanModalOpen, setIsSuperPlanModalOpen] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [saasMessage, setSaasMessage] = useState('');
+  const [subscriptionSuccess, setSubscriptionSuccess] = useState(null);
+
+  // WhatsApp Mobile Verification modal state
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [verifyPhone, setVerifyPhone] = useState('');
+  const [verifyOtp, setVerifyOtp] = useState('');
+  const [isSendingVerifyOtp, setIsSendingVerifyOtp] = useState(false);
+  const [isConfirmingVerifyOtp, setIsConfirmingVerifyOtp] = useState(false);
+  const [verifyOtpSent, setVerifyOtpSent] = useState(false);
+  const [verifyCountdown, setVerifyCountdown] = useState(0);
+  const [verifyError, setVerifyError] = useState('');
+  const [verifySuccess, setVerifySuccess] = useState('');
+
+  useEffect(() => {
+    let timer;
+    if (verifyCountdown > 0) {
+      timer = setTimeout(() => setVerifyCountdown(verifyCountdown - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [verifyCountdown]);
+
+  const handleOpenVerifyModal = () => {
+    setVerifyPhone(user?.phone || profileData.phone || '');
+    setVerifyOtp('');
+    setVerifyOtpSent(false);
+    setVerifyError('');
+    setVerifySuccess('');
+    setIsVerifyModalOpen(true);
+  };
+
+  const handleSendVerifyOtp = async () => {
+    setVerifyError('');
+    const targetPhone = verifyPhone || user?.phone || profileData.phone;
+    if (!targetPhone || targetPhone.replace(/\D/g, '').length < 10) {
+      setVerifyError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+
+    try {
+      setIsSendingVerifyOtp(true);
+      const res = await apiClient.post('/auth/send-whatsapp-otp', {
+        phone: targetPhone,
+        purpose: 'phone_verification',
+      });
+      if (res.success) {
+        setVerifyOtpSent(true);
+        setVerifyCountdown(60);
+      }
+    } catch (err) {
+      setVerifyError(err.message || 'Failed to send WhatsApp OTP.');
+    } finally {
+      setIsSendingVerifyOtp(false);
+    }
+  };
+
+  const handleConfirmVerifyOtp = async () => {
+    setVerifyError('');
+    if (!verifyOtp.trim() || verifyOtp.trim().length !== 6) {
+      setVerifyError('Please enter the 6-digit OTP code');
+      return;
+    }
+
+    try {
+      setIsConfirmingVerifyOtp(true);
+      const res = await apiClient.post('/auth/verify-whatsapp-otp', {
+        phone: verifyPhone || user?.phone || profileData.phone,
+        otp: verifyOtp.trim(),
+        purpose: 'phone_verification',
+      });
+      if (res.success) {
+        setVerifySuccess('Mobile number verified successfully via WhatsApp!');
+        if (refreshUser) {
+          await refreshUser();
+        }
+        queryClient.invalidateQueries(['gymProfile']);
+        setTimeout(() => {
+          setIsVerifyModalOpen(false);
+          setSuccessMessage('Mobile number verified successfully via WhatsApp!');
+          setTimeout(() => setSuccessMessage(''), 3500);
+        }, 1200);
+      }
+    } catch (err) {
+      setVerifyError(err.message || 'Invalid or expired OTP code');
+    } finally {
+      setIsConfirmingVerifyOtp(false);
+    }
+  };
 
   // Fetch SaaS subscription status & plans
   const { data: saasStatus } = useQuery({
@@ -328,13 +420,30 @@ export const SettingsPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Phone Number (Gym Contact)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-gray-700 font-semibold">Phone Number (Gym Contact)</label>
+                    {user?.phoneVerified ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <Check className="w-3 h-3 text-emerald-600" /> WhatsApp Verified
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleOpenVerifyModal}
+                        className="text-[10px] font-bold text-[#128C7E] bg-[#25D366]/15 hover:bg-[#25D366]/25 px-2 py-0.5 rounded-full transition flex items-center gap-1"
+                      >
+                        <MessageSquare className="w-3 h-3 text-[#25D366]" /> Verify via WhatsApp OTP
+                      </button>
+                    )}
+                  </div>
                   <input
-                    type="tel"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={profileData.phone}
-                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
+                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                     className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
-                    placeholder="+91 9876543210"
+                    placeholder="9876543210"
                   />
                 </div>
 
@@ -451,11 +560,11 @@ export const SettingsPage = () => {
                 {/* Custom days input */}
                 <div className="flex items-center gap-2 max-w-sm">
                   <input
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
                     placeholder="Enter days (e.g. 24, 15, 10)"
                     value={customDayInput}
-                    onChange={(e) => setCustomDayInput(e.target.value)}
+                    onChange={(e) => setCustomDayInput(e.target.value.replace(/\D/g, ''))}
                     className="flex-1 px-3 py-1.5 bg-gray-50 rounded-xl border border-gray-200 outline-none text-xs focus:border-[#FF7A00]"
                   />
                   <Button type="button" variant="outline" size="sm" onClick={addCustomDay}>
@@ -620,7 +729,30 @@ export const SettingsPage = () => {
                 )}
               </div>
 
-              {saasMessage && (
+              {subscriptionSuccess && (
+                <div className="p-4 bg-emerald-50/90 border border-emerald-300 rounded-2xl space-y-2 text-xs animate-in fade-in">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">🎉</span>
+                      <h4 className="font-extrabold text-sm text-emerald-900">
+                        FitCore Subscription Activated Successfully!
+                      </h4>
+                    </div>
+                    <button
+                      onClick={() => setSubscriptionSuccess(null)}
+                      className="text-emerald-700 hover:text-emerald-900 font-bold p-1 text-sm"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <p className="text-emerald-800 leading-relaxed">
+                    Congratulations! A WhatsApp notification with your plan details and expiration date has been sent to your gym mobile{' '}
+                    <strong className="font-mono font-bold">({subscriptionSuccess.targetPhone || gym?.phone})</strong>.
+                  </p>
+                </div>
+              )}
+
+              {saasMessage && !subscriptionSuccess && (
                 <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-semibold flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{saasMessage}</span>
@@ -738,14 +870,18 @@ export const SettingsPage = () => {
                               planId: plan._id,
                               onSuccess: (resData) => {
                                 setIsPurchasing(false);
-                                if (resData?.gym) {
-                                  if (updateGymData) updateGymData(resData.gym);
-                                  else if (setGym) setGym(resData.gym);
+                                const updatedGym = resData?.gym;
+                                if (updatedGym) {
+                                  if (updateGymData) updateGymData(updatedGym);
+                                  if (setGym) setGym(updatedGym);
+                                  localStorage.setItem('fitcore_gym', JSON.stringify(updatedGym));
                                 }
+                                setSubscriptionSuccess(resData);
                                 setSaasMessage(`Subscription renewed successfully via Razorpay!`);
                                 queryClient.invalidateQueries(['saasStatus']);
                                 queryClient.invalidateQueries(['gymProfile']);
-                                setTimeout(() => setSaasMessage(''), 5000);
+                                queryClient.invalidateQueries(['notifications']);
+                                queryClient.invalidateQueries(['dashboardSummary']);
                               },
                               onError: (err) => {
                                 setIsPurchasing(false);
@@ -773,6 +909,144 @@ export const SettingsPage = () => {
         isOpen={isSuperPlanModalOpen}
         onClose={() => setIsSuperPlanModalOpen(false)}
       />
+
+      {/* WhatsApp Mobile Verification Modal */}
+      <Modal
+        isOpen={isVerifyModalOpen}
+        onClose={() => setIsVerifyModalOpen(false)}
+        maxWidth="max-w-md"
+      >
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-[#25D366]/20 flex items-center justify-center text-[#128C7E]">
+                <MessageSquare className="w-4 h-4 text-[#25D366]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Verify Mobile via WhatsApp</h3>
+                <p className="text-[10px] text-gray-500">Fast & secure OTP verification</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsVerifyModalOpen(false)}
+              className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-6 space-y-4 overflow-y-auto flex-1 min-h-0 text-xs">
+            {verifyError && (
+              <div className="p-3 bg-red-50 text-red-600 rounded-xl text-xs font-semibold">
+                {verifyError}
+              </div>
+            )}
+
+            {verifySuccess && (
+              <div className="p-3 bg-emerald-50 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{verifySuccess}</span>
+              </div>
+            )}
+
+            {!verifySuccess && (
+              <div className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-gray-700 font-semibold mb-1">
+                    Mobile Number to Verify
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={10}
+                        disabled={verifyOtpSent}
+                        value={verifyPhone}
+                        onChange={(e) => setVerifyPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="e.g. 9876543210"
+                        className="w-full pl-9 pr-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs focus:bg-white focus:border-emerald-500 outline-none"
+                      />
+                    </div>
+                    {!verifyOtpSent ? (
+                      <button
+                        type="button"
+                        disabled={isSendingVerifyOtp || !verifyPhone.trim()}
+                        onClick={handleSendVerifyOtp}
+                        className="px-4 py-2 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        {isSendingVerifyOtp ? 'Sending...' : 'Send OTP'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerifyOtpSent(false);
+                          setVerifyOtp('');
+                        }}
+                        className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl"
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {verifyOtpSent && (
+                  <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-3">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Verification code sent to WhatsApp. Please check your inbox.</span>
+                    </div>
+
+                    <div>
+                      <label className="block text-gray-700 font-semibold mb-1">
+                        Enter 6-Digit WhatsApp OTP
+                      </label>
+                      <div className="relative">
+                        <KeyRound className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          maxLength={6}
+                          placeholder="123456"
+                          value={verifyOtp}
+                          onChange={(e) => setVerifyOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          className="w-full pl-9 pr-3 py-2 bg-white rounded-xl border border-gray-200 text-sm font-mono font-bold tracking-widest text-center focus:border-emerald-500 outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-gray-500">
+                      <button
+                        type="button"
+                        disabled={verifyCountdown > 0 || isSendingVerifyOtp}
+                        onClick={handleSendVerifyOtp}
+                        className="text-emerald-700 hover:underline font-semibold disabled:text-gray-400 disabled:no-underline"
+                      >
+                        {verifyCountdown > 0 ? `Resend in ${verifyCountdown}s` : 'Resend WhatsApp OTP'}
+                      </button>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="md"
+                      isLoading={isConfirmingVerifyOtp}
+                      disabled={verifyOtp.length !== 6}
+                      onClick={handleConfirmVerifyOtp}
+                      className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white border-none mt-2"
+                    >
+                      Confirm & Verify Mobile Number
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

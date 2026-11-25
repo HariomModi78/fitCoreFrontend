@@ -28,6 +28,11 @@
   }
 
   /* Dedicated Sleek Dark Sidebar Scrollbar */
+  aside {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   aside,
   aside *,
   .sidebar-scrollbar,
