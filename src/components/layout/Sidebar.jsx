@@ -14,6 +14,7 @@ import {
   X,
   Layers,
   Shield,
+  Smartphone,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAuth } from '../../context/AuthContext';
@@ -55,6 +56,30 @@ export const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { user, gym, logout, isOwner, hasPermission, role } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+
+  // Listen for PWA browser install prompt
+  React.useEffect(() => {
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setIsInstallable(false);
+      setDeferredPrompt(null);
+    }
+  };
 
   // Lock body scroll and prevent viewport shifts on mobile when sidebar drawer is open
   React.useEffect(() => {
@@ -137,7 +162,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
               </div>
               <div>
                 <span className="font-extrabold text-xl tracking-tight text-white block leading-tight">
-                  FitCore
+                  Fit<span className="text-[#FF7A00]"> Core</span>
                 </span>
                 <span className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase block mt-0.5">
                   Stronger Together
@@ -231,6 +256,17 @@ export const Sidebar = ({ isOpen, onClose }) => {
             paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))',
           }}
         >
+          {/* Install Fit Core App (PWA Standalone Web App Prompt) */}
+          {isInstallable && (
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-neutral-800 to-neutral-850 hover:from-neutral-750 hover:to-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-2 border border-neutral-700/70 transition shadow-xs active:scale-[0.98]"
+            >
+              <Smartphone className="w-4 h-4 text-[#FF7A00]" />
+              <span>Install Fit Core App</span>
+            </button>
+          )}
           {/* Upgrade to Pro Card: Only shown to Gym Owner */}
           {isOwner && (
             <div className="bg-[#1F1F1F] rounded-2xl p-3.5 text-center border border-neutral-800 relative overflow-hidden group">
