@@ -14,6 +14,7 @@ import Modal from '../ui/Modal';
 import Select from '../ui/Select';
 import apiClient from '../../api/apiClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import useDebounce from '../../hooks/useDebounce';
 
 export const RecordPaymentModal = ({
   isOpen,
@@ -26,6 +27,7 @@ export const RecordPaymentModal = ({
 
   const [selectedMember, setSelectedMember] = useState(null);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(memberSearchQuery, 300);
   const [memberFilterStatus, setMemberFilterStatus] = useState('all'); // 'all' | 'active' | 'expired'
 
   const [formData, setFormData] = useState({
@@ -40,13 +42,13 @@ export const RecordPaymentModal = ({
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
 
-  // Dynamic member search query (scalable for 2,000+ members, identical to RenewMembershipModal)
+  // Dynamic member search query (scalable for 2,000+ members, debounced)
   const { data: memberSearchResults, isLoading: isSearchingMembers } = useQuery({
-    queryKey: ['members-search-for-payment', memberSearchQuery, memberFilterStatus],
+    queryKey: ['members-search-for-payment', debouncedSearchQuery, memberFilterStatus],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (memberSearchQuery.trim()) {
-        params.append('search', memberSearchQuery.trim());
+      if (debouncedSearchQuery.trim()) {
+        params.append('search', debouncedSearchQuery.trim());
       }
       if (memberFilterStatus !== 'all') {
         params.append('status', memberFilterStatus);
@@ -56,7 +58,7 @@ export const RecordPaymentModal = ({
       return res.data?.members || [];
     },
     enabled: isOpen && !selectedMember,
-    staleTime: 1000 * 15,
+    staleTime: 1000 * 30,
   });
 
   const memberList =
@@ -147,9 +149,52 @@ export const RecordPaymentModal = ({
         notes: formData.notes,
       });
 
-      queryClient.invalidateQueries(['payments']);
-      queryClient.invalidateQueries(['dashboardSummary']);
-      queryClient.invalidateQueries(['members']);
+      const paidAmount = parseFloat(formData.amount);
+
+      // Directly update the member's due amount across active member queries without refetching all members
+      queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
+        if (!oldData) return oldData;
+        const updateMem = (m) => {
+          if (m._id !== formData.memberId) return m;
+          const currentDue = typeof m.dueAmount === 'number' ? m.dueAmount : 0;
+          const newDue = currentDue - paidAmount;
+          return {
+            ...m,
+            dueAmount: newDue,
+            currentSubscriptionId: m.currentSubscriptionId
+              ? {
+                  ...m.currentSubscriptionId,
+                  amountPaid: (m.currentSubscriptionId.amountPaid || 0) + paidAmount,
+                  dueAmount: newDue,
+                  paymentStatus: newDue <= 0 ? (newDue < 0 ? 'overpaid' : 'paid') : 'partially_paid',
+                }
+              : m.currentSubscriptionId,
+          };
+        };
+
+        if (Array.isArray(oldData)) return oldData.map(updateMem);
+        if (oldData.members && Array.isArray(oldData.members)) {
+          return {
+            ...oldData,
+            members: oldData.members.map(updateMem),
+          };
+        }
+        return oldData;
+      });
+
+      // Update dashboard revenue directly in memory without firing a network call
+      queryClient.setQueriesData({ queryKey: ['dashboardSummary'] }, (oldData) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          metrics: {
+            ...oldData.metrics,
+            revenueThisPeriod: (oldData.metrics?.revenueThisPeriod || 0) + paidAmount,
+          },
+        };
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['payments'], refetchType: 'none' });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to record payment');

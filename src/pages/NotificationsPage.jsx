@@ -33,7 +33,8 @@ export const NotificationsPage = () => {
       const res = await apiClient.get('/notifications');
       return res.data;
     },
-    refetchInterval: 15000,
+    staleTime: 60 * 1000,
+    refetchInterval: 120 * 1000,
   });
 
   const markAllReadMutation = useMutation({

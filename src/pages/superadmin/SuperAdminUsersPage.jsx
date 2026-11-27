@@ -2,19 +2,22 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Users, Search, ShieldCheck, Mail, Phone, Calendar, Shield } from 'lucide-react';
 import apiClient from '../../api/apiClient';
+import useDebounce from '../../hooks/useDebounce';
 
 export const SuperAdminUsersPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 350);
   const [page, setPage] = useState(1);
 
   const { data: userData, isLoading } = useQuery({
-    queryKey: ['superadmin-users', searchTerm, page],
+    queryKey: ['superadmin-users', debouncedSearch, page],
     queryFn: async () => {
       const res = await apiClient.get('/superadmin/users', {
-        params: { search: searchTerm || undefined, page, limit: 20 },
+        params: { search: debouncedSearch || undefined, page, limit: 20 },
       });
       return res.data;
     },
+    staleTime: 60 * 1000,
   });
 
   const users = userData?.users || [];

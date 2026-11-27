@@ -117,7 +117,6 @@ export const SendBroadcastModal = ({ isOpen, onClose, existingBroadcast = null }
     onSuccess: (data) => {
       setBroadcastResult(data);
       queryClient.invalidateQueries(['notifications']);
-      queryClient.invalidateQueries(['dashboardSummary']);
     },
   });
 

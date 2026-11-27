@@ -27,11 +27,11 @@ export const OnboardingPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Step 1: Gym Info
+  // Step 1: Gym Info (Auto-populated with verified phone & email from registration)
   const [gymDetails, setGymDetails] = useState({
     name: gym?.name || '',
-    phone: gym?.phone || '',
-    email: gym?.email || '',
+    phone: (gym?.phone && gym.phone !== '0000000000' ? gym.phone : user?.phone) || '',
+    email: gym?.email || user?.email || '',
     street: '',
     city: '',
     state: '',
@@ -40,6 +40,18 @@ export const OnboardingPage = () => {
     timezone: 'Asia/Kolkata',
     memberCodePrefix: 'FG',
   });
+
+  // Keep phone & email synchronized with authenticated user / gym state
+  React.useEffect(() => {
+    if (gym || user) {
+      setGymDetails((prev) => ({
+        ...prev,
+        name: prev.name || gym?.name || '',
+        phone: prev.phone || (gym?.phone && gym.phone !== '0000000000' ? gym.phone : user?.phone) || '',
+        email: prev.email || gym?.email || user?.email || '',
+      }));
+    }
+  }, [gym, user]);
 
   // Step 2: Initial Membership Plans
   const [plans, setPlans] = useState([
@@ -96,8 +108,8 @@ export const OnboardingPage = () => {
       const payload = {
         gymDetails: {
           name: gymDetails.name,
-          phone: gymDetails.phone,
-          email: gymDetails.email,
+          phone: gymDetails.phone || user?.phone || gym?.phone || '',
+          email: gymDetails.email || user?.email || gym?.email || '',
           currency: gymDetails.currency,
           timezone: gymDetails.timezone,
           memberCodePrefix: gymDetails.memberCodePrefix,
@@ -216,29 +228,30 @@ export const OnboardingPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Phone Number *</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    required
-                    maxLength={10}
-                    value={gymDetails.phone}
-                    onChange={(e) => setGymDetails({ ...gymDetails, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
-                  />
+              {/* Pre-Verified Contact Info (Auto-configured from registration so user is never asked again) */}
+              <div className="bg-gradient-to-r from-emerald-50/70 to-teal-50/40 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                    <CheckCircle2 className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-gray-900 text-xs truncate">
+                        {gymDetails.phone || user?.phone || 'Phone Verified'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+                        WhatsApp Verified
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-gray-500 truncate flex items-center gap-1.5">
+                      <span>{gymDetails.email || user?.email}</span>
+                      <span className="text-gray-400">• Linked to Gym Profile</span>
+                    </div>
+                  </div>
                 </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">Official Email</label>
-                  <input
-                    type="email"
-                    value={gymDetails.email}
-                    onChange={(e) => setGymDetails({ ...gymDetails, email: e.target.value })}
-                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
-                  />
-                </div>
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-1 rounded-lg shrink-0">
+                  Auto-Configured
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

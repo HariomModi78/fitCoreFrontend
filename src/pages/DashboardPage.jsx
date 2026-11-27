@@ -68,7 +68,7 @@ export const DashboardPage = () => {
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
   const [isFindMemberOpen, setIsFindMemberOpen] = useState(false);
 
-  // Fetch real database metrics with time range filtering
+  // Fetch real database metrics with time range filtering (cached, on-demand sync)
   const { data: dashboardData, isLoading } = useQuery({
     queryKey: ['dashboardSummary', timeRange],
     queryFn: async () => {
@@ -77,25 +77,29 @@ export const DashboardPage = () => {
       });
       return res.data;
     },
-    refetchInterval: 25000,
+    staleTime: 60 * 1000,
   });
 
-  // Fetch plans for Add Member modal
+  // Fetch plans only when Add Member or Renew modal is opened
   const { data: plansData } = useQuery({
     queryKey: ['plans'],
     queryFn: async () => {
       const res = await apiClient.get('/membership-plans');
       return res.data;
     },
+    enabled: isAddMemberOpen || isRenewModalOpen,
+    staleTime: 5 * 60 * 1000,
   });
 
-  // Fetch members for Record Payment modal
+  // Fetch members only when Record Payment modal is opened
   const { data: membersData } = useQuery({
     queryKey: ['members', { limit: 50 }],
     queryFn: async () => {
       const res = await apiClient.get('/members?limit=50');
       return res.data;
     },
+    enabled: isRecordPaymentOpen,
+    staleTime: 60 * 1000,
   });
 
   // Financial privacy: Only owners or staff with view_reports/view_payments can view revenue

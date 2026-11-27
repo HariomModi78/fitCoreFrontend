@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -72,7 +73,18 @@ export const checkTemplateErrors = (text) => {
 export const SettingsPage = () => {
   const queryClient = useQueryClient();
   const { user, gym, setGym, updateGymData, refreshUser } = useAuth();
-  const [activeTab, setActiveTab] = useState('profile');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    tabParam && ['profile', 'reminders', 'saas'].includes(tabParam) ? tabParam : 'profile'
+  );
+
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['profile', 'reminders', 'saas'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
   const [successMessage, setSuccessMessage] = useState('');
   const [scanResult, setScanResult] = useState(null);
   const [isSuperPlanModalOpen, setIsSuperPlanModalOpen] = useState(false);
@@ -166,13 +178,14 @@ export const SettingsPage = () => {
     }
   };
 
-  // Fetch SaaS subscription status & plans
+  // Fetch SaaS subscription status & plans (plans loaded when FitCore SaaS Plan tab is active)
   const { data: saasStatus } = useQuery({
     queryKey: ['saasStatus'],
     queryFn: async () => {
       const res = await apiClient.get('/saas/status');
       return res.data;
     },
+    staleTime: 2 * 60 * 1000,
   });
 
   const { data: saasPlans = [] } = useQuery({
@@ -181,6 +194,8 @@ export const SettingsPage = () => {
       const res = await apiClient.get('/saas/plans');
       return res.data;
     },
+    enabled: activeTab === 'saas',
+    staleTime: 5 * 60 * 1000,
   });
 
   // Profile form state
@@ -220,8 +235,8 @@ export const SettingsPage = () => {
     if (gymProfile) {
       setProfileData({
         name: gymProfile.name || '',
-        phone: gymProfile.phone || '',
-        email: gymProfile.email || '',
+        phone: (gymProfile.phone && gymProfile.phone !== '0000000000' ? gymProfile.phone : user?.phone) || '',
+        email: gymProfile.email || user?.email || '',
         currencySymbol: gymProfile.currency?.symbol || '₹',
         currencyCode: gymProfile.currency?.code || 'INR',
         street: gymProfile.address?.street || '',

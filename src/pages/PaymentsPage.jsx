@@ -28,6 +28,7 @@ import Badge from '../components/ui/Badge';
 import apiClient from '../api/apiClient';
 import RecordPaymentModal from '../components/modals/RecordPaymentModal';
 import ReceiptModal from '../components/modals/ReceiptModal';
+import useDebounce from '../hooks/useDebounce';
 
 export const PaymentsPage = () => {
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
@@ -40,6 +41,7 @@ export const PaymentsPage = () => {
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(searchQuery, 350);
   const [selectedMethod, setSelectedMethod] = useState('all');
   const [dueSearchQuery, setDueSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -52,11 +54,11 @@ export const PaymentsPage = () => {
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['payments', { search: searchQuery, method: selectedMethod, page: currentPage }],
+    queryKey: ['payments', { search: debouncedSearchQuery, method: selectedMethod, page: currentPage }],
     queryFn: async () => {
       const res = await apiClient.get('/payments', {
         params: {
-          search: searchQuery || undefined,
+          search: debouncedSearchQuery || undefined,
           method: selectedMethod !== 'all' ? selectedMethod : undefined,
           page: currentPage,
           limit: pageSize,
@@ -65,15 +67,18 @@ export const PaymentsPage = () => {
       return res.data;
     },
     keepPreviousData: true,
+    staleTime: 60 * 1000,
   });
 
-  // Fetch members for modal dropdown
+  // Fetch members only when Record Payment modal is opened
   const { data: membersResponse } = useQuery({
     queryKey: ['members', { limit: 100 }],
     queryFn: async () => {
       const res = await apiClient.get('/members?limit=100');
       return res.data;
     },
+    enabled: isRecordModalOpen,
+    staleTime: 60 * 1000,
   });
 
   const payments = paymentsResponse?.payments || [];

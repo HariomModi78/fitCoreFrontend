@@ -18,10 +18,12 @@ import apiClient from '../../api/apiClient';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import Select from '../../components/ui/Select';
+import useDebounce from '../../hooks/useDebounce';
 
 export const SuperAdminGymsPage = () => {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 350);
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
 
@@ -31,13 +33,13 @@ export const SuperAdminGymsPage = () => {
   const [extendDays, setExtendDays] = useState(0);
   const [successToast, setSuccessToast] = useState('');
 
-  // Fetch gyms with search & filters
+  // Fetch gyms with debounced search & filters
   const { data: gymData, isLoading, error } = useQuery({
-    queryKey: ['superadmin-gyms', searchTerm, statusFilter, page],
+    queryKey: ['superadmin-gyms', debouncedSearch, statusFilter, page],
     queryFn: async () => {
       const res = await apiClient.get('/superadmin/gyms', {
         params: {
-          search: searchTerm || undefined,
+          search: debouncedSearch || undefined,
           status: statusFilter,
           page,
           limit: 20,
@@ -45,6 +47,7 @@ export const SuperAdminGymsPage = () => {
       });
       return res.data;
     },
+    staleTime: 60 * 1000,
   });
 
   const gyms = gymData?.gyms || [];

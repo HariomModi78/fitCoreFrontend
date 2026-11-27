@@ -25,23 +25,25 @@ import apiClient from '../api/apiClient';
 import AddMemberModal from '../components/modals/AddMemberModal';
 import SendBroadcastModal from '../components/modals/SendBroadcastModal';
 import { useAuth } from '../context/AuthContext';
+import useDebounce from '../hooks/useDebounce';
 
 export const MembersPage = () => {
   const queryClient = useQueryClient();
   const { isOwner, hasPermission } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 350);
   const [page, setPage] = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
 
-  // Fetch real members from DB
+  // Fetch real members from DB with debounced search
   const { data: membersResponse, isLoading } = useQuery({
-    queryKey: ['members', { status: activeTab, search: searchTerm, page }],
+    queryKey: ['members', { status: activeTab, search: debouncedSearchTerm, page }],
     queryFn: async () => {
       const params = new URLSearchParams({
         status: activeTab,
-        search: searchTerm,
+        search: debouncedSearchTerm,
         page: String(page),
         limit: '10',
       });
@@ -49,23 +51,53 @@ export const MembersPage = () => {
       return res.data;
     },
     keepPreviousData: true,
+    staleTime: 60 * 1000,
   });
 
-  // Fetch plans for modal
+  // Fetch plans only when Add Member modal is opened
   const { data: plansData } = useQuery({
     queryKey: ['plans'],
     queryFn: async () => {
       const res = await apiClient.get('/membership-plans');
       return res.data;
     },
+    enabled: isAddModalOpen,
+    staleTime: 5 * 60 * 1000,
   });
 
   const archiveMutation = useMutation({
     mutationFn: async (memberId) => {
       await apiClient.delete(`/members/${memberId}`);
+      return memberId;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['members']);
+    onSuccess: (deletedId) => {
+      // Instantly remove member from cache without refetching all members
+      queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
+        if (!oldData) return oldData;
+        if (Array.isArray(oldData)) return oldData.filter((m) => m._id !== deletedId);
+        if (oldData.members && Array.isArray(oldData.members)) {
+          const removed = oldData.members.find((m) => m._id === deletedId);
+          return {
+            ...oldData,
+            members: oldData.members.filter((m) => m._id !== deletedId),
+            counts: {
+              ...oldData.counts,
+              total: Math.max(0, (oldData.counts?.total || 1) - 1),
+              active:
+                removed?.status === 'active'
+                  ? Math.max(0, (oldData.counts?.active || 1) - 1)
+                  : oldData.counts?.active || 0,
+            },
+            pagination: oldData.pagination
+              ? {
+                  ...oldData.pagination,
+                  total: Math.max(0, (oldData.pagination.total || 1) - 1),
+                }
+              : oldData.pagination,
+          };
+        }
+        return oldData;
+      });
       queryClient.invalidateQueries(['dashboardSummary']);
     },
   });
@@ -587,6 +619,12 @@ export const MembersPage = () => {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         plans={plansData?.plans || []}
+        onMemberCreated={() => {
+          setPage(1);
+          if (activeTab === 'expired') {
+            setActiveTab('all');
+          }
+        }}
       />
 
       <SendBroadcastModal

@@ -27,14 +27,15 @@ export const Header = ({ onOpenMobileMenu }) => {
     };
   }, [gymSelectorOpen]);
 
-  // Real unread notification count
+  // Real unread notification count with non-intrusive 3-minute background sync
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
       const res = await apiClient.get('/notifications');
       return res.data;
     },
-    refetchInterval: 15000,
+    staleTime: 60 * 1000,
+    refetchInterval: 180 * 1000,
   });
 
   const unreadCount = notifData?.unreadCount || 0;

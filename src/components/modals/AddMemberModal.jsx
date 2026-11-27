@@ -6,7 +6,7 @@ import Select from '../ui/Select';
 import apiClient from '../../api/apiClient';
 import { useQueryClient } from '@tanstack/react-query';
 
-export const AddMemberModal = ({ isOpen, onClose, plans = [] }) => {
+export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMemberCreated }) => {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     name: '',
@@ -119,10 +119,11 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [] }) => {
       });
 
       const newMember = memberRes.data;
+      const finalMember = { ...newMember };
 
       // 2. Assign Subscription if plan is selected
       if (formData.planId) {
-        await apiClient.post('/subscriptions', {
+        const subRes = await apiClient.post('/subscriptions', {
           memberId: newMember._id,
           planId: formData.planId,
           startDate: formData.joiningDate,
@@ -131,14 +132,128 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [] }) => {
           dueReminderDays: remainingDue > 0 && isReminderEnabled ? parseInt(dueReminderDays, 10) : null,
           dueReminderNotes: remainingDue > 0 && isReminderEnabled ? dueReminderNotes : '',
         });
+
+        const createdSub = subRes.data?.subscription;
+        if (createdSub) {
+          finalMember.currentSubscriptionId = {
+            ...createdSub,
+            planNameSnapshot: createdSub.planNameSnapshot || selectedPlan?.name || 'Active Plan',
+          };
+          finalMember.status = createdSub.status || 'active';
+          finalMember.dueAmount =
+            createdSub.dueAmount !== undefined
+              ? createdSub.dueAmount
+              : Math.max(0, (createdSub.payableAmount || 0) - (createdSub.amountPaid || 0));
+        }
       }
 
-      // Refresh cache across members, dashboard, plans, payments, notifications
-      queryClient.invalidateQueries(['members']);
-      queryClient.invalidateQueries(['dashboardSummary']);
-      queryClient.invalidateQueries(['payments']);
-      queryClient.invalidateQueries(['plans']);
-      queryClient.invalidateQueries(['notifications']);
+      // 3. Directly update React Query cache across all active member queries so UI updates instantly without refetching
+      const activeQueries = queryClient.getQueryCache().findAll({ queryKey: ['members'] });
+      activeQueries.forEach((q) => {
+        const queryKey = q.queryKey;
+        const filterParams = (typeof queryKey[1] === 'object' && queryKey[1] !== null) ? queryKey[1] : {};
+        const statusFilter = filterParams.status || 'all';
+        const hasSearch = Boolean(filterParams.search && filterParams.search.trim());
+
+        queryClient.setQueryData(queryKey, (oldData) => {
+          if (!oldData) return oldData;
+
+          // Direct array of members
+          if (Array.isArray(oldData)) {
+            const exists = oldData.some((m) => m._id === finalMember._id);
+            return exists ? oldData : [finalMember, ...oldData];
+          }
+
+          // Standard paginated object: { members: [...], counts: {...}, pagination: {...} }
+          if (oldData.members && Array.isArray(oldData.members)) {
+            const exists = oldData.members.some((m) => m._id === finalMember._id);
+            if (exists) return oldData;
+
+            // Check if member matches current active filters
+            const matchesStatus = statusFilter === 'all' || statusFilter === finalMember.status;
+            const searchLower = hasSearch ? filterParams.search.toLowerCase() : '';
+            const matchesSearch =
+              !hasSearch ||
+              (finalMember.name && finalMember.name.toLowerCase().includes(searchLower)) ||
+              (finalMember.phone && finalMember.phone.includes(searchLower)) ||
+              (finalMember.memberCode && finalMember.memberCode.toLowerCase().includes(searchLower));
+
+            const shouldPrepend = matchesStatus && matchesSearch;
+            const updatedMembers = shouldPrepend ? [finalMember, ...oldData.members] : oldData.members;
+            const memberStatus = finalMember.status || 'upcoming';
+
+            return {
+              ...oldData,
+              members: updatedMembers,
+              counts: {
+                ...oldData.counts,
+                total: (oldData.counts?.total || 0) + 1,
+                active:
+                  memberStatus === 'active'
+                    ? (oldData.counts?.active || 0) + 1
+                    : oldData.counts?.active || 0,
+                upcoming:
+                  memberStatus === 'upcoming'
+                    ? (oldData.counts?.upcoming || 0) + 1
+                    : oldData.counts?.upcoming || 0,
+                expired: oldData.counts?.expired || 0,
+                suspended: oldData.counts?.suspended || 0,
+              },
+              pagination: oldData.pagination
+                ? {
+                    ...oldData.pagination,
+                    total: shouldPrepend
+                      ? (oldData.pagination.total || 0) + 1
+                      : oldData.pagination.total || 0,
+                    pages: Math.max(
+                      1,
+                      Math.ceil(
+                        ((oldData.pagination.total || 0) + (shouldPrepend ? 1 : 0)) /
+                          (oldData.pagination.limit || 10)
+                      )
+                    ),
+                  }
+                : oldData.pagination,
+            };
+          }
+
+          return oldData;
+        });
+      });
+
+      // Update dashboard summary metrics directly in memory without sending an extra network call
+      queryClient.setQueriesData({ queryKey: ['dashboardSummary'] }, (oldData) => {
+        if (!oldData) return oldData;
+        const paidAmount = parseFloat(formData.amountPaid) || 0;
+        const isAct = finalMember.status === 'active';
+        return {
+          ...oldData,
+          metrics: {
+            ...oldData.metrics,
+            totalMembers: (oldData.metrics?.totalMembers || 0) + 1,
+            activeMembers: isAct ? (oldData.metrics?.activeMembers || 0) + 1 : (oldData.metrics?.activeMembers || 0),
+            pendingMembers: !isAct ? (oldData.metrics?.pendingMembers || 0) + 1 : (oldData.metrics?.pendingMembers || 0),
+            revenueThisPeriod: (oldData.metrics?.revenueThisPeriod || 0) + paidAmount,
+          },
+          recentActivities: [
+            {
+              id: finalMember._id,
+              title: 'New member registered',
+              detail: `${finalMember.name} (${finalMember.memberCode || ''})`,
+              time: new Date().toISOString(),
+            },
+            ...(oldData.recentActivities || []).slice(0, 4),
+          ],
+        };
+      });
+
+      // Mark payments stale quietly without firing an immediate network request
+      if (formData.planId && parseFloat(formData.amountPaid) > 0) {
+        queryClient.invalidateQueries({ queryKey: ['payments'], refetchType: 'none' });
+      }
+
+      if (typeof onMemberCreated === 'function') onMemberCreated(finalMember);
+      if (typeof onSuccess === 'function') onSuccess(finalMember);
 
       handleClose();
     } catch (err) {

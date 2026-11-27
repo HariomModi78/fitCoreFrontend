@@ -20,6 +20,7 @@ import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import Select from '../ui/Select';
 import apiClient from '../../api/apiClient';
+import useDebounce from '../../hooks/useDebounce';
 
 export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const queryClient = useQueryClient();
@@ -27,7 +28,9 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
+  const debouncedSearchQuery = useDebounce(memberSearchQuery, 300);
   const [memberFilterStatus, setMemberFilterStatus] = useState('all'); // 'all' | 'expired' | 'active'
+
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [discountAmount, setDiscountAmount] = useState('0');
@@ -41,13 +44,13 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // 1. Dynamic member search query (scalable for 2,000+ members)
+  // 1. Dynamic member search query (scalable for 2,000+ members, debounced)
   const { data: memberSearchResults, isLoading: isSearchingMembers } = useQuery({
-    queryKey: ['members-search-for-renewal', memberSearchQuery, memberFilterStatus],
+    queryKey: ['members-search-for-renewal', debouncedSearchQuery, memberFilterStatus],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (memberSearchQuery.trim()) {
-        params.append('search', memberSearchQuery.trim());
+      if (debouncedSearchQuery.trim()) {
+        params.append('search', debouncedSearchQuery.trim());
       }
       if (memberFilterStatus !== 'all') {
         params.append('status', memberFilterStatus);
@@ -57,7 +60,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
       return res.data?.members || [];
     },
     enabled: isOpen && !selectedMember,
-    staleTime: 1000 * 15,
+    staleTime: 1000 * 30,
   });
 
   const members = memberSearchResults || [];
@@ -111,12 +114,47 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
       const res = await apiClient.post(`/subscriptions/${selectedMemberId}/renew`, payload);
       return res.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['dashboardSummary']);
-      queryClient.invalidateQueries(['members']);
-      queryClient.invalidateQueries(['subscriptions']);
-      queryClient.invalidateQueries(['payments']);
-      queryClient.invalidateQueries(['notifications']);
+    onSuccess: (data) => {
+      const renewedSub = data?.subscription;
+      if (renewedSub) {
+        queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
+          if (!oldData) return oldData;
+          const updateMem = (m) => {
+            if (m._id !== selectedMemberId) return m;
+            return {
+              ...m,
+              status: 'active',
+              dueAmount: typeof renewedSub.dueAmount === 'number' ? renewedSub.dueAmount : 0,
+              currentSubscriptionId: renewedSub,
+            };
+          };
+
+          if (Array.isArray(oldData)) return oldData.map(updateMem);
+          if (oldData.members && Array.isArray(oldData.members)) {
+            return {
+              ...oldData,
+              members: oldData.members.map(updateMem),
+            };
+          }
+          return oldData;
+        });
+      }
+
+      // Update dashboard revenue directly in memory without firing a network call
+      queryClient.setQueriesData({ queryKey: ['dashboardSummary'] }, (oldData) => {
+        if (!oldData) return oldData;
+        const paid = parseFloat(amountPaid) || 0;
+        return {
+          ...oldData,
+          metrics: {
+            ...oldData.metrics,
+            revenueThisPeriod: (oldData.metrics?.revenueThisPeriod || 0) + paid,
+          },
+        };
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['payments'], refetchType: 'none' });
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'], refetchType: 'none' });
       setSuccessMsg('Membership renewed successfully!');
       setTimeout(() => {
         setSuccessMsg('');

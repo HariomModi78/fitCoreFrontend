@@ -5,18 +5,21 @@ import { X, Search, Phone, Calendar, ArrowRight, MessageSquare, User } from 'luc
 import Badge from '../ui/Badge';
 import Modal from '../ui/Modal';
 import apiClient from '../../api/apiClient';
+import useDebounce from '../../hooks/useDebounce';
 
 export const FindMemberModal = ({ isOpen, onClose, onSelectMemberForPayment }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   const { data: membersRes, isLoading } = useQuery({
-    queryKey: ['members', 'quick-search', searchTerm],
+    queryKey: ['members', 'quick-search', debouncedSearchTerm],
     queryFn: async () => {
-      const res = await apiClient.get(`/members?search=${encodeURIComponent(searchTerm)}&limit=20`);
+      const res = await apiClient.get(`/members?search=${encodeURIComponent(debouncedSearchTerm)}&limit=20`);
       return res.data;
     },
     enabled: isOpen,
+    staleTime: 30 * 1000,
   });
 
   const members = membersRes?.members || [];

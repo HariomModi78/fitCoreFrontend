@@ -113,14 +113,14 @@ export const Sidebar = ({ isOpen, onClose }) => {
     return true;
   });
 
-  // Dynamic notification count
+  // Dynamic notification count (shares cache with Header without duplicate refetching)
   const { data: notifData } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
       const res = await apiClient.get('/notifications');
       return res.data;
     },
-    refetchInterval: 15000,
+    staleTime: 60 * 1000,
   });
 
   const unreadCount = notifData?.unreadCount ?? 3;
@@ -238,6 +238,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
               <div className="pt-3 mt-2 border-t border-neutral-800">
                 <NavLink
                   to="/superadmin/dashboard"
+                  onClick={onClose}
                   className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs bg-indigo-500/15 text-indigo-400 hover:bg-indigo-500/25 border border-indigo-500/30 transition group"
                 >
                   <div className="flex items-center gap-3">
@@ -284,7 +285,10 @@ export const Sidebar = ({ isOpen, onClose }) => {
               </p>
 
               <button
-                onClick={() => navigate('/settings?tab=saas')}
+                onClick={() => {
+                  onClose?.();
+                  navigate('/settings?tab=saas');
+                }}
                 className="w-full py-2 px-3 rounded-xl bg-[#FF7A00] hover:bg-[#E66E00] text-white text-xs font-bold transition-all duration-200 shadow-sm active:scale-[0.98]"
               >
                 Upgrade Plan
@@ -342,6 +346,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);
+                      onClose?.();
                       navigate('/settings');
                     }}
                     className="w-full text-left px-3 py-2 rounded-lg text-gray-300 hover:text-white hover:bg-neutral-800 transition-colors flex items-center gap-2 mt-1"
