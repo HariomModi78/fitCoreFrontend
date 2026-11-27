@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/apiClient';
 
 const AuthContext = createContext();
@@ -154,13 +155,28 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
+  const queryClient = useQueryClient();
+
+  const logout = async () => {
+    try {
+      // Invalidate & purge in-memory TanStack query cache to avoid data leakage
+      queryClient.clear();
+    } catch (e) {}
+
+    try {
+      await apiClient.post('/auth/logout');
+    } catch (e) {
+      // Silent catch if network is offline
+    }
+
     localStorage.removeItem('fitcore_token');
     localStorage.removeItem('fitcore_user');
     localStorage.removeItem('fitcore_gym');
     localStorage.removeItem('fitcore_gym_id');
     localStorage.removeItem('fitcore_role');
     localStorage.removeItem('fitcore_permissions');
+    sessionStorage.clear();
+
     setUser(null);
     setGym(null);
     setToken(null);
@@ -168,6 +184,36 @@ export const AuthProvider = ({ children }) => {
     setPermissions([]);
     window.location.href = '/login';
   };
+
+  // Front-Desk Inactivity Auto-Lock (30-Minute Idle Timeout)
+  useEffect(() => {
+    if (!token || !user) return;
+
+    let timeoutId;
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+
+    const resetIdleTimer = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        console.warn('[Security]: Session expired due to inactivity. Auto-logging out to protect sensitive gym data.');
+        logout();
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    resetIdleTimer();
+
+    const activityEvents = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
+    activityEvents.forEach((event) => {
+      window.addEventListener(event, resetIdleTimer, { passive: true });
+    });
+
+    return () => {
+      clearTimeout(timeoutId);
+      activityEvents.forEach((event) => {
+        window.removeEventListener(event, resetIdleTimer);
+      });
+    };
+  }, [token, user]);
 
   const isOwner = role === 'owner' || user?.isSuperAdmin === true;
 

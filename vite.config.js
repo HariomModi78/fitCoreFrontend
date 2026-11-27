@@ -1,10 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  esbuild: {
+    // Automatically strip console and debugger statements in production builds to prevent PII leakage in DevTools
+    drop: mode === 'production' ? ['console', 'debugger'] : [],
+  },
   server: {
-    host:true,
+    host: true,
     port: 5173,
     proxy: {
       '/api': {
@@ -14,4 +18,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

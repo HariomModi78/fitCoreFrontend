@@ -16,6 +16,20 @@ import {
 import Button from '../components/ui/Button';
 import apiClient from '../api/apiClient';
 
+const calculatePasswordStrength = (pass) => {
+  if (!pass) return { score: 0, label: '', color: '', text: '' };
+  let score = 0;
+  if (pass.length >= 8) score++;
+  if (/[A-Z]/.test(pass) && /[a-z]/.test(pass)) score++;
+  if (/[0-9]/.test(pass)) score++;
+  if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+  if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-red-500', text: 'text-red-500' };
+  if (score === 2) return { score: 2, label: 'Fair', color: 'bg-amber-500', text: 'text-amber-500' };
+  if (score === 3) return { score: 3, label: 'Good', color: 'bg-blue-500', text: 'text-blue-500' };
+  return { score: 4, label: 'Strong', color: 'bg-emerald-500', text: 'text-emerald-500' };
+};
+
 export const ForgotPasswordPage = () => {
   const navigate = useNavigate();
 
@@ -300,6 +314,33 @@ export const ForgotPasswordPage = () => {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+
+                {newPassword && (
+                  <div className="mt-2 space-y-1 animate-in fade-in">
+                    {(() => {
+                      const pwd = calculatePasswordStrength(newPassword);
+                      return (
+                        <>
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="text-gray-400">Password strength:</span>
+                            <span className={`font-bold ${pwd.text}`}>{pwd.label}</span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1 h-1">
+                            {[1, 2, 3, 4].map((step) => (
+                              <div
+                                key={step}
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  step <= pwd.score ? pwd.color : 'bg-gray-200'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+
                 {fieldErrors.newPassword && (
                   <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
                     <span>⚠️</span> {fieldErrors.newPassword}
