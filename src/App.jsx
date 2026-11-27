@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import AppRoutes from './routes/AppRoutes';
+import InstallPwaPrompt from './components/ui/InstallPwaPrompt';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,7 @@ export const App = () => {
       <AuthProvider>
         <BrowserRouter>
           <AppRoutes />
+          <InstallPwaPrompt />
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
