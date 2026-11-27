@@ -1,38 +1,43 @@
 import axios from 'axios';
 
 const getBaseUrl = () => {
-  // 1. Production Mode: Prioritize real cloud API URL or relative '/api/v1' for same-origin Express hosting
-  if (import.meta.env.PROD) {
-    const prodApi = import.meta.env.VITE_API_URL;
-    if (
-      prodApi &&
-      !prodApi.includes('localhost') &&
-      !prodApi.includes('127.0.0.1') &&
-      !prodApi.includes('10.') &&
-      !prodApi.includes('192.168.')
-    ) {
-      return prodApi;
-    }
-    // When served by Express in production or behind reverse proxy
-    return '/api/v1';
-  }
+  const envUrl = import.meta.env.VITE_API_URL;
 
-  // 2. Development Mode: Adapt for localhost or local mobile WiFi IP testing
-  if (import.meta.env.VITE_API_URL) {
+  // 1. If explicit API URL is provided via environment variable
+  if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
+    let cleanUrl = envUrl.trim().replace(/\/+$/, '');
+
+    // In dev mode with mobile/network testing, adjust localhost to actual hostname
     if (
+      !import.meta.env.PROD &&
       typeof window !== 'undefined' &&
       window.location.hostname &&
       window.location.hostname !== 'localhost' &&
       window.location.hostname !== '127.0.0.1' &&
-      (import.meta.env.VITE_API_URL.includes('localhost') || import.meta.env.VITE_API_URL.includes('127.0.0.1'))
+      (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1'))
     ) {
-      return import.meta.env.VITE_API_URL
+      cleanUrl = cleanUrl
         .replace('localhost', window.location.hostname)
         .replace('127.0.0.1', window.location.hostname);
     }
-    return import.meta.env.VITE_API_URL;
+
+    // Auto-normalize: Ensure it ends with /api/v1 so endpoints like /auth/login work seamlessly
+    if (!cleanUrl.endsWith('/api/v1')) {
+      if (cleanUrl.endsWith('/api')) {
+        cleanUrl = `${cleanUrl}/v1`;
+      } else {
+        cleanUrl = `${cleanUrl}/api/v1`;
+      }
+    }
+    return cleanUrl;
   }
 
+  // 2. Production fallback: If no VITE_API_URL is set, assume same-origin Express proxy
+  if (import.meta.env.PROD) {
+    return '/api/v1';
+  }
+
+  // 3. Local dev fallback
   if (typeof window !== 'undefined' && window.location.hostname) {
     return `http://${window.location.hostname}:5050/api/v1`;
   }

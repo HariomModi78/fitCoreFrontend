@@ -30,6 +30,7 @@ export const ForgotPasswordPage = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [maskedPhone, setMaskedPhone] = useState('');
+  const [maskedTarget, setMaskedTarget] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -47,7 +48,7 @@ export const ForgotPasswordPage = () => {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  // Request Reset OTP via WhatsApp
+  // Request Reset OTP via Email or WhatsApp
   const handleRequestOtp = async (e) => {
     if (e) e.preventDefault();
     setError('');
@@ -62,12 +63,17 @@ export const ForgotPasswordPage = () => {
       setIsLoading(true);
       const res = await apiClient.post('/auth/forgot-password', {
         identifier: identifier.trim(),
-        channel: 'whatsapp',
       });
 
       if (res.success) {
-        setMaskedPhone(res.data?.maskedPhone || 'your WhatsApp');
-        setSuccessInfo(res.message || 'OTP sent to your WhatsApp');
+        const target =
+          res.data?.maskedTarget ||
+          (res.data?.maskedEmail && res.data?.maskedPhone
+            ? `${res.data.maskedEmail} & ${res.data.maskedPhone}`
+            : res.data?.maskedEmail || res.data?.maskedPhone || 'your registered account');
+        setMaskedPhone(res.data?.maskedPhone || '');
+        setMaskedTarget(target);
+        setSuccessInfo(res.message || `OTP sent to ${target}`);
         setStep('verify_reset');
         setCountdown(60);
       }
@@ -85,7 +91,7 @@ export const ForgotPasswordPage = () => {
 
     const newErrors = {};
     if (!otp.trim()) {
-      newErrors.otp = 'Please enter the 6-digit WhatsApp OTP';
+      newErrors.otp = 'Please enter the 6-digit verification OTP';
     } else if (otp.trim().length !== 6) {
       newErrors.otp = 'OTP must be exactly 6 digits';
     }
@@ -146,9 +152,9 @@ export const ForgotPasswordPage = () => {
         </h2>
         <p className="mt-2 text-xs sm:text-sm text-gray-500">
           {step === 'request' &&
-            'Receive an instant verification OTP on your registered WhatsApp to regain access.'}
+            'Receive an instant verification OTP on your registered email address or WhatsApp to regain access.'}
           {step === 'verify_reset' &&
-            `Enter the 6-digit OTP code sent to your WhatsApp number ${maskedPhone}.`}
+            `Enter the 6-digit OTP code sent to ${maskedTarget || 'your registered account'}.`}
           {step === 'success' &&
             'Your password has been securely updated. You can now sign in to your gym.'}
         </p>
@@ -199,8 +205,8 @@ export const ForgotPasswordPage = () => {
                   </p>
                 )}
                 <p className="text-[11px] text-gray-400 mt-1.5 flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-emerald-600 inline" />
-                  A 6-digit OTP will be dispatched to your registered WhatsApp.
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 inline" />
+                  A 6-digit OTP will be dispatched to your registered email or WhatsApp.
                 </p>
               </div>
 
@@ -211,7 +217,7 @@ export const ForgotPasswordPage = () => {
                 isLoading={isLoading}
                 className="w-full mt-2"
               >
-                Send WhatsApp OTP <ArrowRight className="w-4 h-4 ml-1.5" />
+                Send Verification OTP <ArrowRight className="w-4 h-4 ml-1.5" />
               </Button>
 
               <div className="text-center pt-3 border-t border-gray-100">
@@ -228,20 +234,20 @@ export const ForgotPasswordPage = () => {
           {/* STEP 2: Enter OTP & New Password */}
           {step === 'verify_reset' && (
             <form noValidate onSubmit={handleResetPassword} className="space-y-4 text-xs">
-              {/* WhatsApp notification info */}
+              {/* Notification info */}
               <div className="bg-emerald-50/60 border border-emerald-100 p-3.5 rounded-2xl space-y-1.5">
                 <div className="flex items-center gap-2 text-emerald-800 font-semibold text-xs">
-                  <MessageSquare className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>WhatsApp Code Dispatched</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Verification Code Dispatched</span>
                 </div>
                 <p className="text-[11px] text-emerald-700">
-                  Please check your WhatsApp inbox on <strong>{maskedPhone}</strong> for the 6-digit code.
+                  Please check your inbox on <strong>{maskedTarget || maskedPhone}</strong> for the 6-digit code.
                 </p>
               </div>
 
               <div>
                 <label className="block font-semibold text-gray-700 mb-1">
-                  6-Digit WhatsApp OTP *
+                  6-Digit Verification OTP *
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -341,7 +347,7 @@ export const ForgotPasswordPage = () => {
                   onClick={handleRequestOtp}
                   className="text-[11px] font-semibold text-[#FF7A00] hover:underline disabled:text-gray-400 disabled:no-underline"
                 >
-                  {countdown > 0 ? `Resend WhatsApp OTP in ${countdown}s` : 'Resend OTP via WhatsApp'}
+                  {countdown > 0 ? `Resend OTP in ${countdown}s` : 'Resend Verification OTP'}
                 </button>
 
                 <button

@@ -8,7 +8,7 @@ export const LoginPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -21,8 +21,8 @@ export const LoginPage = () => {
     setError('');
 
     const newErrors = {};
-    if (!formData.email.trim()) {
-      newErrors.email = 'Please enter your email address';
+    if (!formData.identifier.trim()) {
+      newErrors.identifier = 'Please enter your email address or mobile number';
     }
     if (!formData.password) {
       newErrors.password = 'Please enter your password';
@@ -35,14 +35,14 @@ export const LoginPage = () => {
 
     try {
       setIsSubmitting(true);
-      const res = await login(formData.email.trim(), formData.password);
+      const res = await login(formData.identifier.trim(), formData.password);
       if (res?.activeGym && !res.activeGym.onboardingCompleted) {
         navigate('/onboarding');
       } else {
         navigate('/dashboard');
       }
     } catch (err) {
-      setError(err.message || 'Invalid email or password');
+      setError(err.message || 'Invalid email/mobile or password');
     } finally {
       setIsSubmitting(false);
     }
@@ -86,27 +86,27 @@ export const LoginPage = () => {
 
           <form noValidate onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Email Address</label>
+              <label className="block font-semibold text-gray-700 mb-1">Email Address or Mobile Number</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
-                  placeholder="owner@yourgym.com"
-                  value={formData.email}
+                  type="text"
+                  placeholder="owner@yourgym.com or 9876543210"
+                  value={formData.identifier}
                   onChange={(e) => {
-                    setFormData({ ...formData, email: e.target.value });
-                    if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+                    setFormData({ ...formData, identifier: e.target.value });
+                    if (fieldErrors.identifier) setFieldErrors((prev) => ({ ...prev, identifier: '' }));
                   }}
                   className={`w-full pl-10 pr-3 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-colors ${
-                    fieldErrors.email
+                    fieldErrors.identifier
                       ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
                   }`}
                 />
               </div>
-              {fieldErrors.email && (
+              {fieldErrors.identifier && (
                 <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
-                  <span>⚠️</span> {fieldErrors.email}
+                  <span>⚠️</span> {fieldErrors.identifier}
                 </p>
               )}
             </div>

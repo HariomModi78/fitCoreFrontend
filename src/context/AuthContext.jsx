@@ -67,8 +67,13 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, [token]);
 
-  const login = async (email, password) => {
-    const res = await apiClient.post('/auth/login', { email, password });
+  const login = async (identifier, password) => {
+    const raw = typeof identifier === 'string' ? identifier.trim() : identifier;
+    const res = await apiClient.post('/auth/login', {
+      identifier: raw,
+      email: raw,
+      password,
+    });
     if (res.success && res.data) {
       const activeRole = res.data.role || 'staff';
       const activePerms = res.data.permissions || (activeRole === 'owner' ? ['*'] : []);
