@@ -63,8 +63,8 @@ export const SuperAdminGymsPage = () => {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['superadmin-gyms']);
-      queryClient.invalidateQueries(['superadmin-stats']);
+      queryClient.invalidateQueries({ queryKey: ['superadmin-gyms'] });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-stats'] });
       setSuccessToast('Gym tenant updated successfully!');
       setSelectedGym(null);
       setTimeout(() => setSuccessToast(''), 3500);

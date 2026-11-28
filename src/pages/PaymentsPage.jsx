@@ -1130,7 +1130,6 @@ export const PaymentsPage = () => {
         onClose={() => {
           setIsRecordModalOpen(false);
           setCollectTarget({ memberId: '', amount: '' });
-          refetch();
         }}
         members={membersResponse?.members || []}
         initialMemberId={collectTarget.memberId}

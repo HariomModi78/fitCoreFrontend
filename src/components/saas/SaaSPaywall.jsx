@@ -32,8 +32,8 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
       onSuccess: (data) => {
         setIsProcessing(false);
         setSuccessMsg('Payment confirmed! Your FitCore subscription is active.');
-        queryClient.invalidateQueries(['gymProfile']);
-        queryClient.invalidateQueries(['saasStatus']);
+        queryClient.invalidateQueries({ queryKey: ['gymProfile'] });
+        queryClient.invalidateQueries({ queryKey: ['saasStatus'] });
         setTimeout(() => {
           if (onRenewed) onRenewed(data);
           window.location.reload();

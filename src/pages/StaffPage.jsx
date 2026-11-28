@@ -113,7 +113,7 @@ export const StaffPage = () => {
         phone: cleanPhone,
       });
 
-      queryClient.invalidateQueries(['staff']);
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
       setIsInviteModalOpen(false);
       setCredentialsModalData(res.data);
       setFormData({
@@ -178,7 +178,7 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
         permissions: editPermissions,
         status: editStatus,
       });
-      queryClient.invalidateQueries(['staff']);
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
       setEditStaff(null);
     } catch (err) {
       setEditError(err.message || 'Failed to update staff permissions');
@@ -193,7 +193,7 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
     try {
       setIsDeleting(true);
       await apiClient.delete(`/staff/${deleteConfirmStaff._id}`);
-      queryClient.invalidateQueries(['staff']);
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
       setDeleteConfirmStaff(null);
     } catch (err) {
       setDeleteError(err.message || 'Failed to remove staff member');

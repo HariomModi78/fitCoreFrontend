@@ -40,7 +40,7 @@ export const AddExpenseModal = ({ isOpen, onClose }) => {
 
     try {
       setIsSubmitting(true);
-      await apiClient.post('/expenses', {
+      const res = await apiClient.post('/expenses', {
         title: formData.title,
         category: formData.category,
         amount: parseFloat(formData.amount),
@@ -48,8 +48,54 @@ export const AddExpenseModal = ({ isOpen, onClose }) => {
         description: formData.description,
       });
 
-      queryClient.invalidateQueries(['expenses']);
-      queryClient.invalidateQueries(['financialReport']);
+      const newExpense = res?.data;
+      if (newExpense) {
+        queryClient.setQueriesData({ queryKey: ['expenses'] }, (oldData) => {
+          if (!oldData) {
+            return {
+              expenses: [newExpense],
+              summary: {
+                totalThisMonth: Number(newExpense.amount) || 0,
+                totalToday: Number(newExpense.amount) || 0,
+                categoryBreakdown: { [newExpense.category || 'other']: Number(newExpense.amount) || 0 },
+              },
+            };
+          }
+
+          const existingExpenses = Array.isArray(oldData.expenses) ? oldData.expenses : [];
+          const newAmount = Number(newExpense.amount) || 0;
+          const newCat = newExpense.category || 'other';
+
+          const currentBreakdown = oldData.summary?.categoryBreakdown || {};
+          const updatedBreakdown = {
+            ...currentBreakdown,
+            [newCat]: (Number(currentBreakdown[newCat]) || 0) + newAmount,
+          };
+
+          return {
+            ...oldData,
+            expenses: [newExpense, ...existingExpenses],
+            summary: {
+              ...oldData.summary,
+              totalThisMonth: (Number(oldData.summary?.totalThisMonth) || 0) + newAmount,
+              totalToday: (Number(oldData.summary?.totalToday) || 0) + newAmount,
+              categoryBreakdown: updatedBreakdown,
+            },
+          };
+        });
+      }
+
+      // Mark financial reports as stale without triggering any GET requests right now
+      queryClient.invalidateQueries({ queryKey: ['financialReport'], refetchType: 'none' });
+
+      // Reset form
+      setFormData({
+        title: '',
+        category: 'rent',
+        amount: '',
+        date: new Date().toISOString().split('T')[0],
+        description: '',
+      });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to record expense');

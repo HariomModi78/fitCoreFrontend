@@ -24,7 +24,7 @@ export const SuperadminPlanModal = ({ isOpen, onClose }) => {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['saasPlans']);
+      queryClient.invalidateQueries({ queryKey: ['saasPlans'] });
       onClose();
       resetForm();
     },

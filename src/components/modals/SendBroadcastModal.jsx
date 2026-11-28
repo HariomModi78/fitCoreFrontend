@@ -116,7 +116,7 @@ export const SendBroadcastModal = ({ isOpen, onClose, existingBroadcast = null }
     },
     onSuccess: (data) => {
       setBroadcastResult(data);
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -207,7 +207,7 @@ export const SendBroadcastModal = ({ isOpen, onClose, existingBroadcast = null }
       };
     });
 
-    queryClient.invalidateQueries(['notifications']);
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
   };
 
   const handleOpenNextPending = () => {

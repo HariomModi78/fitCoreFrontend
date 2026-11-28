@@ -51,8 +51,8 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
         description: formData.description,
       });
 
-      queryClient.invalidateQueries(['plans']);
-      queryClient.invalidateQueries(['dashboardSummary']);
+      queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to create plan');

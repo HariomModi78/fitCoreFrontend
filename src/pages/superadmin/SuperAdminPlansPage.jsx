@@ -33,7 +33,7 @@ export const SuperAdminPlansPage = () => {
       await apiClient.delete(`/superadmin/plans/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['saasPlans']);
+      queryClient.invalidateQueries({ queryKey: ['saasPlans'] });
       setSuccessMessage('SaaS Plan removed successfully.');
       setTimeout(() => setSuccessMessage(''), 3000);
     },
@@ -44,7 +44,7 @@ export const SuperAdminPlansPage = () => {
       await apiClient.patch(`/superadmin/plans/${id}`, { isActive });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['saasPlans']);
+      queryClient.invalidateQueries({ queryKey: ['saasPlans'] });
     },
   });
 

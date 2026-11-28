@@ -164,7 +164,7 @@ export const SettingsPage = () => {
         if (refreshUser) {
           await refreshUser();
         }
-        queryClient.invalidateQueries(['gymProfile']);
+        queryClient.invalidateQueries({ queryKey: ['gymProfile'] });
         setTimeout(() => {
           setIsVerifyModalOpen(false);
           setSuccessMessage('Mobile number verified successfully via WhatsApp!');
@@ -261,7 +261,7 @@ export const SettingsPage = () => {
     onSuccess: (updatedGym) => {
       setGym(updatedGym);
       localStorage.setItem('fitcore_gym', JSON.stringify(updatedGym));
-      queryClient.invalidateQueries(['gymProfile']);
+      queryClient.setQueryData(['gymProfile'], updatedGym);
       setSuccessMessage('Gym settings saved successfully!');
       setTimeout(() => setSuccessMessage(''), 3500);
     },
@@ -273,7 +273,7 @@ export const SettingsPage = () => {
       return res.data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
       setScanResult(data);
       setTimeout(() => setScanResult(null), 5000);
     },
@@ -893,10 +893,10 @@ export const SettingsPage = () => {
                                 }
                                 setSubscriptionSuccess(resData);
                                 setSaasMessage(`Subscription renewed successfully via Razorpay!`);
-                                queryClient.invalidateQueries(['saasStatus']);
-                                queryClient.invalidateQueries(['gymProfile']);
-                                queryClient.invalidateQueries(['notifications']);
-                                queryClient.invalidateQueries(['dashboardSummary']);
+                                queryClient.invalidateQueries({ queryKey: ['saasStatus'] });
+                                queryClient.invalidateQueries({ queryKey: ['gymProfile'] });
+                                queryClient.invalidateQueries({ queryKey: ['notifications'] });
+                                queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
                               },
                               onError: (err) => {
                                 setIsPurchasing(false);

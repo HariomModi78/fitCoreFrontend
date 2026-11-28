@@ -28,8 +28,8 @@ export const ExpensesPage = () => {
       await apiClient.delete(`/expenses/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['expenses']);
-      queryClient.invalidateQueries(['financialReport']);
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+      queryClient.invalidateQueries({ queryKey: ['financialReport'] });
     },
   });
 

@@ -47,8 +47,8 @@ export const PlansPage = () => {
       await apiClient.patch(`/membership-plans/${planId}`, { status: newStatus });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['plans']);
-      queryClient.invalidateQueries(['dashboardSummary']);
+      queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
     },
   });
 
@@ -58,8 +58,8 @@ export const PlansPage = () => {
       await apiClient.delete(`/membership-plans/${planId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['plans']);
-      queryClient.invalidateQueries(['dashboardSummary']);
+      queryClient.invalidateQueries({ queryKey: ['plans'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
     },
   });
 

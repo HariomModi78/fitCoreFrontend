@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import apiClient from '../api/apiClient';
 import {
   Dumbbell,
   Users,
@@ -27,6 +29,16 @@ export const LandingPage = () => {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [billingPeriod, setBillingPeriod] = useState('monthly');
+
+  // Fetch SaaS subscription plans directly from DB
+  const { data: saasPlans = [], isLoading: isLoadingPlans } = useQuery({
+    queryKey: ['saasPlans'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saas/plans');
+      return res.data || [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   const features = [
     {
@@ -67,56 +79,67 @@ export const LandingPage = () => {
     },
   ];
 
-  const pricingPlans = [
-    {
-      name: 'Starter Gym',
-      price: billingPeriod === 'monthly' ? '₹1,499' : '₹14,990',
-      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
-      description: 'Ideal for independent studios and newly opened fitness centers.',
-      badge: 'Boutique',
-      features: [
-        'Up to 150 Active Members',
-        'Unlimited Membership Plans',
-        'Payment Recording & Receipts',
-        'Automated Expiry Reminders',
-        '1 Staff Account',
-        'Standard Email Support',
-      ],
-      popular: false,
-    },
-    {
-      name: 'Growth Pro',
-      price: billingPeriod === 'monthly' ? '₹2,999' : '₹29,990',
-      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
-      description: 'The complete command center for growing, high-energy gyms.',
-      badge: 'Most Popular',
-      features: [
-        'Up to 600 Active Members',
-        'Advanced Revenue & Expense Analytics',
-        'Branded PDF Payment Receipts',
-        'Staff Roles & Permission Matrix',
-        'Unlimited Staff Accounts',
-        'Priority 24/7 Support',
-      ],
-      popular: true,
-    },
-    {
-      name: 'Power Enterprise',
-      price: billingPeriod === 'monthly' ? '₹5,999' : '₹59,990',
-      period: billingPeriod === 'monthly' ? '/ month' : '/ year',
-      description: 'Built for large fitness franchises with multiple branches.',
-      badge: 'Franchise',
-      features: [
-        'Unlimited Active Members',
-        'Multi-Gym Centralized Dashboard',
-        'Custom Domain & Brand Theming',
-        'Dedicated Account Manager',
-        'Audit Logs & Custom Exports',
-        'API & Custom Integration Access',
-      ],
-      popular: false,
-    },
-  ];
+  const formattedPlans = saasPlans.map((plan) => {
+    const isPopular = Boolean(
+      plan.badge &&
+        (plan.badge.toLowerCase().includes('popular') ||
+          plan.badge.toLowerCase().includes('best') ||
+          plan.badge.toLowerCase().includes('growth'))
+    );
+
+    const isAnnual =
+      plan.durationUnit === 'years' ||
+      (plan.durationUnit === 'months' && plan.duration >= 12);
+
+    let priceFormatted = '';
+    let periodFormatted = '';
+
+    if (billingPeriod === 'yearly') {
+      if (isAnnual) {
+        priceFormatted = `₹${Number(plan.price || 0).toLocaleString('en-IN')}`;
+        periodFormatted = plan.durationUnit === 'years' && plan.duration > 1 ? `/ ${plan.duration} yrs` : '/ year';
+      } else {
+        // Annual billing discount (~17% savings = 10 months fee for 12 months)
+        const annualPrice = Math.round((Number(plan.price) || 0) * 10);
+        priceFormatted = `₹${annualPrice.toLocaleString('en-IN')}`;
+        periodFormatted = '/ year';
+      }
+    } else {
+      priceFormatted = `₹${Number(plan.price || 0).toLocaleString('en-IN')}`;
+      if (plan.durationUnit === 'months') {
+        periodFormatted = plan.duration === 1 ? '/ month' : `/ ${plan.duration} months`;
+      } else if (plan.durationUnit === 'years') {
+        periodFormatted = plan.duration === 1 ? '/ year' : `/ ${plan.duration} years`;
+      } else {
+        periodFormatted = `/ ${plan.duration || 1} ${plan.durationUnit || 'months'}`;
+      }
+    }
+
+    const defaultFeatures = [
+      'Unlimited Gym Members',
+      'Automated WhatsApp Expiry Alerts',
+      'Payment Receipts & Dues Tracking',
+      'Expense Tracking & Net Cash Flow',
+      'Staff Roles & Permissions',
+      'Dashboard & Real-time Analytics',
+    ];
+
+    const planFeatures =
+      Array.isArray(plan.features) && plan.features.length > 0
+        ? plan.features
+        : defaultFeatures;
+
+    return {
+      _id: plan._id,
+      name: plan.name,
+      price: priceFormatted,
+      period: periodFormatted,
+      description: plan.description || 'Full-featured gym management platform with automated workflows.',
+      badge: plan.badge,
+      features: planFeatures,
+      popular: isPopular,
+    };
+  });
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#171717] font-sans selection:bg-[#FF7A00] selection:text-white">
@@ -171,7 +194,7 @@ export const LandingPage = () => {
             </a>
           </nav>
 
-          {/* Actions */}
+          {/* Actions (Tablet & Desktop) */}
           <div className="hidden sm:flex items-center gap-3">
             <Button
               variant="secondary"
@@ -193,45 +216,81 @@ export const LandingPage = () => {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 md:hidden"
+            className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
+            aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
 
-        {/* Mobile Dropdown */}
+        {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-gray-100 bg-white px-6 py-4 space-y-3">
-            <a
-              href="#features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
-            >
-              Features
-            </a>
-            <a
-              href="#preview"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
-            >
-              Product Preview
-            </a>
-            <a
-              href="#pricing"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00]"
-            >
-              Pricing
-            </a>
-            <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
+          <div className="md:hidden border-b border-gray-100 bg-white px-6 py-5 space-y-4 shadow-lg">
+            <nav className="space-y-3">
+              <a
+                href="#features"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00] transition-colors"
+              >
+                Features
+              </a>
+              <a
+                href="#preview"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00] transition-colors"
+              >
+                Product Preview
+              </a>
+              <a
+                href="#pricing"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00] transition-colors"
+              >
+                Pricing
+              </a>
+              <a
+                href="#why-fitcore"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-semibold text-gray-700 hover:text-[#FF7A00] transition-colors"
+              >
+                Why FitCore
+              </a>
+            </nav>
+
+            <div className="pt-4 border-t border-gray-100 flex flex-col gap-2.5">
               <Button
                 variant="primary"
+                size="md"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/register');
+                }}
+                className="w-full justify-center text-sm font-bold shadow-md shadow-[#FF7A00]/20"
+              >
+                Create Gym Account
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/login');
+                }}
+                className="w-full justify-center text-sm font-semibold"
+              >
+                Sign In
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   navigate('/dashboard');
                 }}
+                className="w-full justify-center text-xs text-gray-600 border-gray-200"
               >
-                Go to Dashboard
+                Explore Live Demo →
               </Button>
             </div>
           </div>
@@ -451,84 +510,41 @@ export const LandingPage = () => {
 
       {/* Why FitCore / Operational Difference */}
       <section id="why-fitcore" className="bg-[#171717] text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Copy (6 cols) */}
-            <div className="lg:col-span-6 space-y-6">
-              <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
-                True Multi-Tenancy Architecture
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                Designed to protect your gym's data integrity and financial health.
-              </h2>
-              <p className="text-sm text-gray-400 leading-relaxed">
-                Generic spreadsheets and informal notebooks cause revenue leaks, forgotten expiries,
-                and staff disputes. FitCore provides an ironclad system of record.
-              </p>
+        <div className="max-w-5xl mx-auto px-4 sm:px-8">
+          <div className="space-y-6">
+            <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
+              True Multi-Tenancy Architecture
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Designed to protect your gym's data integrity and financial health.
+            </h2>
+            <p className="text-sm text-gray-400 leading-relaxed max-w-3xl">
+              Generic spreadsheets and informal notebooks cause revenue leaks, forgotten expiries,
+              and staff disputes. FitCore provides an ironclad system of record.
+            </p>
 
-              <div className="space-y-3 pt-2">
-                {[
-                  'Historical price snapshots guarantee past reports never change when plan fees are updated.',
-                  'Separation of subscription status and payment status prevents counting unpaid dues as income.',
-                  'Audit trails track who recorded every rupee, created each member, and issued each refund.',
-                  'Staff can register members and record dues without viewing your ownership and financial margins.',
-                ].map((item, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-[#FF7A00] shrink-0 mt-0.5" />
-                    <span className="text-xs sm:text-sm text-gray-300">{item}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-4">
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => navigate('/dashboard')}
-                >
-                  Explore FitCore Dashboard →
-                </Button>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+              {[
+                'Historical price snapshots guarantee past reports never change when plan fees are updated.',
+                'Separation of subscription status and payment status prevents counting unpaid dues as income.',
+                'Audit trails track who recorded every rupee, created each member, and issued each refund.',
+                'Staff can register members and record dues without viewing your ownership and financial margins.',
+              ].map((item, index) => (
+                <div key={index} className="flex items-start gap-3 bg-neutral-900/60 p-4 rounded-2xl border border-neutral-800">
+                  <CheckCircle2 className="w-5 h-5 text-[#FF7A00] shrink-0 mt-0.5" />
+                  <span className="text-xs sm:text-sm text-gray-300">{item}</span>
+                </div>
+              ))}
             </div>
 
-            {/* Right Card (6 cols) */}
-            <div className="lg:col-span-6">
-              <div className="bg-[#1F1F1F] rounded-3xl p-6 sm:p-8 border border-neutral-800 shadow-xl space-y-6">
-                <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#FF7A00]/20 text-[#FF7A00] flex items-center justify-center font-bold">
-                      <IndianRupee className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white">Net Cash Movement</h4>
-                      <p className="text-[11px] text-gray-400">Actual Realized Revenue Model</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-[#10B981] bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                    Verified
-                  </span>
-                </div>
-
-                <div className="space-y-4 text-xs font-mono">
-                  <div className="flex justify-between py-2 border-b border-neutral-800/80">
-                    <span className="text-gray-400">Total Payments Collected:</span>
-                    <span className="text-white font-bold">₹82,400.00</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-neutral-800/80">
-                    <span className="text-gray-400">Recorded Gym Expenses:</span>
-                    <span className="text-rose-400 font-bold">- ₹34,500.00</span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm">
-                    <span className="text-[#FF7A00] font-sans font-bold">Net Operational Surplus:</span>
-                    <span className="text-[#10B981] font-bold text-base">+ ₹47,900.00</span>
-                  </div>
-                </div>
-
-                <div className="bg-neutral-900 rounded-xl p-4 text-[11px] text-gray-400 border border-neutral-800">
-                  <p className="font-semibold text-gray-300 mb-1">Audit Rule Compliant:</p>
-                  No hypothetical revenue. Outstanding balances of ₹14,800 are tracked separately as pending receivables.
-                </div>
-              </div>
+            <div className="pt-4">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => navigate('/dashboard')}
+              >
+                Explore FitCore Dashboard →
+              </Button>
             </div>
           </div>
         </div>
@@ -572,63 +588,104 @@ export const LandingPage = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {pricingPlans.map((plan, idx) => (
-            <div
-              key={idx}
-              className={`rounded-3xl p-7 border flex flex-col justify-between transition-all duration-200 ${
-                plan.popular
-                  ? 'bg-white border-[#FF7A00] shadow-card ring-2 ring-[#FF7A00]/20 relative'
-                  : 'bg-white border-gray-100 shadow-subtle'
-              }`}
-            >
-              {plan.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#FF7A00] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                  {plan.badge}
-                </div>
-              )}
-
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-lg font-bold text-[#171717]">{plan.name}</h3>
-                  {!plan.popular && (
-                    <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
-                      {plan.badge}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-500 mb-6 min-h-[32px]">{plan.description}</p>
-
-                <div className="flex items-baseline gap-1 mb-6">
-                  <span className="text-3xl sm:text-4xl font-extrabold text-[#171717]">
-                    {plan.price}
-                  </span>
-                  <span className="text-xs text-gray-500 font-medium">{plan.period}</span>
-                </div>
-
-                <div className="space-y-3 pt-4 border-t border-gray-100 mb-8">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                    What's included:
-                  </p>
-                  {plan.features.map((feature, fIdx) => (
-                    <div key={fIdx} className="flex items-center gap-2.5 text-xs text-gray-700">
-                      <CheckCircle2 className="w-4 h-4 text-[#FF7A00] shrink-0" />
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <Button
-                variant={plan.popular ? 'primary' : 'secondary'}
-                size="md"
-                onClick={() => navigate('/register')}
-                className="w-full"
+        <div
+          className={`grid gap-8 ${
+            isLoadingPlans
+              ? 'grid-cols-1 md:grid-cols-3'
+              : formattedPlans.length === 1
+              ? 'grid-cols-1 max-w-md mx-auto'
+              : formattedPlans.length === 2
+              ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto'
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {isLoadingPlans ? (
+            Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-3xl p-7 border border-gray-100 bg-white shadow-subtle animate-pulse space-y-6"
               >
-                Get Started with {plan.name}
-              </Button>
+                <div className="flex justify-between items-center">
+                  <div className="h-6 w-32 bg-gray-200 rounded-lg" />
+                  <div className="h-5 w-16 bg-gray-100 rounded-full" />
+                </div>
+                <div className="h-4 w-48 bg-gray-100 rounded" />
+                <div className="h-10 w-28 bg-gray-200 rounded-lg" />
+                <div className="space-y-3 pt-4 border-t border-gray-100">
+                  <div className="h-3 w-36 bg-gray-100 rounded" />
+                  <div className="h-4 w-full bg-gray-100 rounded" />
+                  <div className="h-4 w-5/6 bg-gray-100 rounded" />
+                  <div className="h-4 w-4/6 bg-gray-100 rounded" />
+                </div>
+                <div className="h-11 w-full bg-gray-200 rounded-xl" />
+              </div>
+            ))
+          ) : formattedPlans.length === 0 ? (
+            <div className="col-span-full bg-white rounded-3xl border border-gray-100 p-12 text-center shadow-subtle max-w-lg mx-auto">
+              <Layers className="w-10 h-10 text-gray-400 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-[#171717]">No Subscription Plans Available</h3>
+              <p className="text-xs text-gray-500 mt-1">
+                Plans configured in the database will appear here automatically.
+              </p>
             </div>
-          ))}
+          ) : (
+            formattedPlans.map((plan, idx) => (
+              <div
+                key={plan._id || idx}
+                className={`rounded-3xl p-7 border flex flex-col justify-between transition-all duration-200 ${
+                  plan.popular
+                    ? 'bg-white border-[#FF7A00] shadow-card ring-2 ring-[#FF7A00]/20 relative'
+                    : 'bg-white border-gray-100 shadow-subtle hover:border-gray-200'
+                }`}
+              >
+                {plan.popular && (
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#FF7A00] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                    {plan.badge || 'Most Popular'}
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-lg font-bold text-[#171717]">{plan.name}</h3>
+                    {!plan.popular && plan.badge && (
+                      <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 mb-6 min-h-[32px]">{plan.description}</p>
+
+                  <div className="flex items-baseline gap-1 mb-6">
+                    <span className="text-3xl sm:text-4xl font-extrabold text-[#171717]">
+                      {plan.price}
+                    </span>
+                    <span className="text-xs text-gray-500 font-medium">{plan.period}</span>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-gray-100 mb-8">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                      What's included:
+                    </p>
+                    {plan.features.map((feature, fIdx) => (
+                      <div key={fIdx} className="flex items-center gap-2.5 text-xs text-gray-700">
+                        <CheckCircle2 className="w-4 h-4 text-[#FF7A00] shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  variant={plan.popular ? 'primary' : 'secondary'}
+                  size="md"
+                  onClick={() => navigate('/register')}
+                  className="w-full"
+                >
+                  Get Started with {plan.name}
+                </Button>
+              </div>
+            ))
+          )}
         </div>
       </section>
 

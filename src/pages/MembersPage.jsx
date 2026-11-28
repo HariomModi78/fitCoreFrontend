@@ -98,7 +98,7 @@ export const MembersPage = () => {
         }
         return oldData;
       });
-      queryClient.invalidateQueries(['dashboardSummary']);
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
     },
   });
 

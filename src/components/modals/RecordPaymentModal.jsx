@@ -140,7 +140,7 @@ export const RecordPaymentModal = ({
 
     try {
       setIsSubmitting(true);
-      await apiClient.post('/payments', {
+      const res = await apiClient.post('/payments', {
         memberId: formData.memberId,
         amount: parseFloat(formData.amount),
         paymentMethod: formData.paymentMethod,
@@ -149,7 +149,50 @@ export const RecordPaymentModal = ({
         notes: formData.notes,
       });
 
+      const newPayment = res?.data;
       const paidAmount = parseFloat(formData.amount);
+
+      // Directly update payments cache in memory without calling GET
+      if (newPayment) {
+        queryClient.setQueriesData({ queryKey: ['payments'] }, (oldData) => {
+          if (!oldData) return oldData;
+          const prevPayments = Array.isArray(oldData.payments) ? oldData.payments : [];
+          const limit = oldData.pagination?.limit || 20;
+
+          // Update pending dues in memory
+          const updatedPendingDues = (oldData.pendingDues || [])
+            .map((due) => {
+              const dueMemberId = due.member?._id || due.member;
+              if (dueMemberId === formData.memberId) {
+                const remainingDue = (Number(due.dueAmount) || 0) - paidAmount;
+                return {
+                  ...due,
+                  dueAmount: remainingDue,
+                  amountPaid: (Number(due.amountPaid) || 0) + paidAmount,
+                };
+              }
+              return due;
+            })
+            .filter((due) => due.dueAmount > 0);
+
+          return {
+            ...oldData,
+            payments: [newPayment, ...prevPayments].slice(0, limit),
+            pendingDues: updatedPendingDues,
+            overview: {
+              ...oldData.overview,
+              paymentsTodayAmount: (Number(oldData.overview?.paymentsTodayAmount) || 0) + paidAmount,
+              paymentsTodayCount: (Number(oldData.overview?.paymentsTodayCount) || 0) + 1,
+              totalCollectedThisMonth: (Number(oldData.overview?.totalCollectedThisMonth) || 0) + paidAmount,
+              pendingDuesTotal: Math.max(0, (Number(oldData.overview?.pendingDuesTotal) || 0) - paidAmount),
+            },
+            pagination: {
+              ...oldData.pagination,
+              total: (Number(oldData.pagination?.total) || 0) + 1,
+            },
+          };
+        });
+      }
 
       // Directly update the member's due amount across active member queries without refetching all members
       queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
@@ -194,7 +237,6 @@ export const RecordPaymentModal = ({
         };
       });
 
-      queryClient.invalidateQueries({ queryKey: ['payments'], refetchType: 'none' });
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to record payment');

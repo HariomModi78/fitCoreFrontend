@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/apiClient';
 
@@ -21,8 +21,21 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem('fitcore_token'));
   const [isLoading, setIsLoading] = useState(true);
 
+  const verifiedTokenRef = useRef(null);
+
   // Authenticate only if a real token exists in localStorage
   useEffect(() => {
+    if (!token) {
+      setIsLoading(false);
+      return;
+    }
+
+    // Prevent double verification in React 18 StrictMode development
+    if (verifiedTokenRef.current === token) {
+      return;
+    }
+    verifiedTokenRef.current = token;
+
     const initAuth = async () => {
       try {
         if (token) {

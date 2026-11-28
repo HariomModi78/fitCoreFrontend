@@ -42,7 +42,7 @@ export const NotificationsPage = () => {
       await apiClient.patch('/notifications/all/read');
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -51,7 +51,7 @@ export const NotificationsPage = () => {
       await apiClient.patch(`/notifications/${id}/read`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
@@ -61,7 +61,7 @@ export const NotificationsPage = () => {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 
