@@ -43,7 +43,7 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
 
     try {
       setIsSubmitting(true);
-      await apiClient.post('/membership-plans', {
+      const res = await apiClient.post('/membership-plans', {
         name: formData.name,
         duration: parseInt(formData.duration),
         durationUnit: formData.durationUnit,
@@ -51,8 +51,50 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
         description: formData.description,
       });
 
-      queryClient.invalidateQueries({ queryKey: ['plans'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
+      const newPlan = res?.data;
+      if (newPlan) {
+        const planWithCount = {
+          ...newPlan,
+          enrollments: 0,
+        };
+
+        queryClient.setQueriesData({ queryKey: ['plans'] }, (oldData) => {
+          if (!oldData) {
+            return {
+              plans: [planWithCount],
+              stats: {
+                totalPlans: 1,
+                activePlans: 1,
+                totalEnrollments: 0,
+              },
+            };
+          }
+
+          const existingPlans = Array.isArray(oldData.plans) ? oldData.plans : [];
+          return {
+            ...oldData,
+            plans: [planWithCount, ...existingPlans],
+            stats: {
+              ...oldData.stats,
+              totalPlans: (oldData.stats?.totalPlans || 0) + 1,
+              activePlans: (oldData.stats?.activePlans || 0) + 1,
+            },
+          };
+        });
+      }
+
+      // Mark dashboardSummary as stale without triggering an immediate GET right now
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'], refetchType: 'none' });
+
+      // Reset form
+      setFormData({
+        name: '',
+        duration: '1',
+        durationUnit: 'months',
+        price: '',
+        description: '',
+      });
+
       onClose();
     } catch (err) {
       setError(err.message || 'Failed to create plan');

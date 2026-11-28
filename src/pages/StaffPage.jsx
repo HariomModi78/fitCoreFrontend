@@ -113,7 +113,14 @@ export const StaffPage = () => {
         phone: cleanPhone,
       });
 
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      const newMembership = res.data?.membership;
+      if (newMembership) {
+        queryClient.setQueriesData({ queryKey: ['staff'] }, (oldData) => {
+          if (!oldData) return [newMembership];
+          return [...oldData, newMembership];
+        });
+      }
+
       setIsInviteModalOpen(false);
       setCredentialsModalData(res.data);
       setFormData({
@@ -174,11 +181,17 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
     setEditError('');
     try {
       setIsUpdating(true);
-      await apiClient.patch(`/staff/${editStaff._id}`, {
+      const res = await apiClient.patch(`/staff/${editStaff._id}`, {
         permissions: editPermissions,
         status: editStatus,
       });
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      const updatedStaff = res.data;
+      if (updatedStaff) {
+        queryClient.setQueriesData({ queryKey: ['staff'] }, (oldData) => {
+          if (!oldData || !Array.isArray(oldData)) return [];
+          return oldData.map((s) => (s._id === updatedStaff._id ? updatedStaff : s));
+        });
+      }
       setEditStaff(null);
     } catch (err) {
       setEditError(err.message || 'Failed to update staff permissions');
@@ -193,7 +206,10 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
     try {
       setIsDeleting(true);
       await apiClient.delete(`/staff/${deleteConfirmStaff._id}`);
-      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      queryClient.setQueriesData({ queryKey: ['staff'] }, (oldData) => {
+        if (!oldData || !Array.isArray(oldData)) return [];
+        return oldData.filter((s) => s._id !== deleteConfirmStaff._id);
+      });
       setDeleteConfirmStaff(null);
     } catch (err) {
       setDeleteError(err.message || 'Failed to remove staff member');
