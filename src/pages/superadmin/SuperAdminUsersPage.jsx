@@ -28,10 +28,10 @@ export const SuperAdminUsersPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Platform Users Directory
+            Gym Owners & Platform Admins
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 mt-1">
-            Global directory of registered gym owners, staff, and system administrators.
+            Directory of registered gym owners, their gyms, and active SaaS subscription plans.
           </p>
         </div>
 
@@ -55,11 +55,11 @@ export const SuperAdminUsersPage = () => {
           <table className="w-full text-left text-xs">
             <thead className="text-[11px] text-gray-400 uppercase tracking-wider bg-gray-900/60 border-b border-gray-800">
               <tr>
-                <th className="py-3.5 px-4">User</th>
+                <th className="py-3.5 px-4">Owner / Admin</th>
                 <th className="py-3.5 px-4">Email</th>
                 <th className="py-3.5 px-4">Mobile Number</th>
-                <th className="py-3.5 px-4">Privilege Role</th>
-                <th className="py-3.5 px-4">Account Status</th>
+                <th className="py-3.5 px-4">Gym & SaaS Plan</th>
+                <th className="py-3.5 px-4">Role</th>
                 <th className="py-3.5 px-4 text-right">Joined</th>
               </tr>
             </thead>
@@ -67,13 +67,13 @@ export const SuperAdminUsersPage = () => {
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-gray-500">
-                    Loading users...
+                    Loading owners...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-gray-500">
-                    No users found.
+                    No owners found.
                   </td>
                 </tr>
               ) : (
@@ -97,18 +97,31 @@ export const SuperAdminUsersPage = () => {
                       )}
                     </td>
                     <td className="py-3.5 px-4">
+                      {u.gyms && u.gyms.length > 0 ? (
+                        <div className="space-y-1">
+                          {u.gyms.map((g) => (
+                            <div key={g._id} className="text-[11px]">
+                              <span className="font-bold text-white">{g.name}</span>
+                              <span className="text-gray-400 ml-1.5">
+                                ({g.saasPlanId?.name || g.saasStatus || 'Trial'})
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-gray-500">—</span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4">
                       {u.isSuperAdmin ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/10 text-amber-300 border border-amber-400/30">
                           <Shield className="w-3 h-3 text-amber-400" /> Super Admin
                         </span>
                       ) : (
-                        <span className="text-[11px] text-gray-400">Gym User</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                          Gym Owner
+                        </span>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {u.status || 'active'}
-                      </span>
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono text-[11px] text-gray-500">
                       {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'N/A'}

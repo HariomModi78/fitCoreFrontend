@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldAlert, Check, Sparkles, ArrowRight, Lock, RefreshCw } from 'lucide-react';
-import Button from '../ui/Button';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Check, ArrowRight, Lock, RefreshCw } from 'lucide-react';
 import apiClient from '../../api/apiClient';
-import { launchRazorpayPayment } from '../../utils/razorpay';
+import { useAuth } from '../../context/AuthContext';
 import { FitCoreLogoIcon } from '../layout/Sidebar';
 
-export const SaaSPaywall = ({ gym, onRenewed }) => {
-  const queryClient = useQueryClient();
-  const [selectedPlanId, setSelectedPlanId] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+export const SaaSPaywall = ({ gym }) => {
+  const navigate = useNavigate();
+  const { memberships = [], switchGym } = useAuth();
 
   // 1. Fetch available SaaS plans from MongoDB
   const { data: plans = [], isLoading } = useQuery({
@@ -23,27 +20,8 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
     },
   });
 
-  const handleSubscribe = async (planId) => {
-    setIsProcessing(true);
-    setErrorMsg('');
-
-    await launchRazorpayPayment({
-      planId,
-      onSuccess: (data) => {
-        setIsProcessing(false);
-        setSuccessMsg('Payment confirmed! Your FitCore subscription is active.');
-        queryClient.invalidateQueries({ queryKey: ['gymProfile'] });
-        queryClient.invalidateQueries({ queryKey: ['saasStatus'] });
-        setTimeout(() => {
-          if (onRenewed) onRenewed(data);
-          window.location.reload();
-        }, 1500);
-      },
-      onError: (err) => {
-        setIsProcessing(false);
-        setErrorMsg(err);
-      },
-    });
+  const handleSubscribe = (planId) => {
+    navigate(`/saas-checkout?planId=${planId}`);
   };
 
   return createPortal(
@@ -62,6 +40,23 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
       }}
     >
       <div className="bg-[#171717] border border-neutral-800 text-white rounded-3xl max-w-4xl w-full p-6 sm:p-10 shadow-2xl relative my-auto">
+        {memberships.length > 1 && (
+          <div className="flex items-center justify-end gap-2 mb-4 flex-wrap">
+            <span className="text-[11px] text-gray-400">Switch Branch:</span>
+            {memberships
+              .filter((m) => m.gym?._id && m.gym._id !== gym?._id)
+              .map((m) => (
+                <button
+                  key={m.gym._id}
+                  type="button"
+                  onClick={() => switchGym(m.gym._id)}
+                  className="px-3 py-1 rounded-full bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs font-semibold text-gray-200 transition"
+                >
+                  {m.gym.name}
+                </button>
+              ))}
+          </div>
+        )}
         {/* Header */}
         <div className="text-center max-w-xl mx-auto space-y-3 mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-bold">
@@ -79,18 +74,6 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
           <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
             Your gym subscription for <span className="text-white font-bold">{gym?.name || 'your gym'}</span> has ended. Renew your plan to regain full access to member management, payment records, and resume automated WhatsApp renewal alerts.
           </p>
-
-          {errorMsg && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl text-xs font-semibold">
-              {errorMsg}
-            </div>
-          )}
-
-          {successMsg && (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-semibold">
-              {successMsg}
-            </div>
-          )}
         </div>
 
         {/* Dynamic Plans Grid from MongoDB */}
@@ -103,6 +86,11 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {plans.map((p) => {
               const isPopular = p.badge?.toLowerCase().includes('popular') || p.badge?.toLowerCase().includes('best');
+              const basePrice = Number(p.price ?? p.priceMonthly ?? 0);
+              const hasOriginal = p.originalPrice && p.originalPrice > basePrice;
+              const planDiscountPct = hasOriginal
+                ? Math.round(((p.originalPrice - basePrice) / p.originalPrice) * 100)
+                : 0;
 
               return (
                 <div
@@ -125,13 +113,27 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
                       <p className="text-xs text-gray-400 mt-1 min-h-[32px]">{p.description}</p>
                     </div>
 
-                    <div className="flex items-baseline gap-1 pt-2 border-t border-neutral-800">
-                      <span className="text-3xl font-extrabold text-white">
-                        ₹{Number(p.price ?? p.priceMonthly ?? 0).toLocaleString()}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        / {p.duration || 1} {p.durationUnit || 'month(s)'}
-                      </span>
+                    <div className="pt-2 border-t border-neutral-800">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        {hasOriginal && (
+                          <span className="text-base font-bold text-gray-500 line-through">
+                            ₹{Number(p.originalPrice).toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        <span className="text-3xl font-extrabold text-white">
+                          ₹{basePrice.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs text-gray-400">
+                          / {p.duration || 1} {p.durationUnit || 'month(s)'}
+                        </span>
+                      </div>
+                      {hasOriginal && (
+                        <div className="mt-1.5">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                            {planDiscountPct}% OFF
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Features list */}
@@ -153,7 +155,6 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
                   <div className="pt-6">
                     <button
                       type="button"
-                      disabled={isProcessing}
                       onClick={() => handleSubscribe(p._id)}
                       className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm active:scale-[0.98] ${
                         isPopular
@@ -161,7 +162,7 @@ export const SaaSPaywall = ({ gym, onRenewed }) => {
                           : 'bg-white text-[#171717] hover:bg-gray-100'
                       }`}
                     >
-                      <span>Pay with Razorpay / UPI</span>
+                      <span>Proceed to Checkout</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>

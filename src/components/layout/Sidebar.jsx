@@ -15,6 +15,9 @@ import {
   Layers,
   Shield,
   Smartphone,
+  Building2,
+  Plus,
+  Check,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useAuth } from '../../context/AuthContext';
@@ -54,8 +57,24 @@ const navItems = [
 
 export const Sidebar = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { user, gym, logout, isOwner, hasPermission, role } = useAuth();
+  const {
+    user,
+    gym,
+    memberships = [],
+    logout,
+    isOwner,
+    hasPermission,
+    role,
+    switchGym,
+    createGymBranch,
+  } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
+  const [addBranchOpen, setAddBranchOpen] = useState(false);
+  const [newBranchName, setNewBranchName] = useState('');
+  const [newBranchCity, setNewBranchCity] = useState('');
+  const [branchError, setBranchError] = useState('');
+  const [isCreatingBranch, setIsCreatingBranch] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
 
@@ -112,6 +131,22 @@ export const Sidebar = ({ isOpen, onClose }) => {
     if (item.permission && !hasPermission(item.permission)) return false;
     return true;
   });
+
+  // Fetch SaaS subscription status so the Upgrade card only appears when near expiry (<= 7 days) or expired
+  const { data: saasStatus } = useQuery({
+    queryKey: ['saasStatus'],
+    queryFn: async () => {
+      const res = await apiClient.get('/saas/status');
+      return res.data;
+    },
+    enabled: isOwner,
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const showUpgradeCard =
+    isOwner &&
+    !!saasStatus &&
+    (saasStatus.isExpired || (typeof saasStatus.daysLeft === 'number' && saasStatus.daysLeft <= 7));
 
   // Dynamic notification count (shares cache with Header without duplicate refetching)
   const { data: notifData } = useQuery({
@@ -182,6 +217,87 @@ export const Sidebar = ({ isOpen, onClose }) => {
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {/* Gym Branch Switcher (for multi-branch owners or multi-gym staff) */}
+          {(isOwner || memberships.length > 1) && (
+            <div className="px-3.5 pb-3 relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setBranchMenuOpen((o) => !o)}
+                className="w-full px-3 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800/90 border border-neutral-800 flex items-center justify-between gap-2 transition text-left"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <Building2 className="w-4 h-4 text-[#FF7A00] shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-gray-400 uppercase font-bold block leading-none">
+                      Active Branch
+                    </span>
+                    <span className="text-xs font-bold text-white truncate block mt-0.5">
+                      {gym?.name || 'My Gym'}
+                    </span>
+                  </div>
+                </div>
+                <ChevronDown
+                  className={cn(
+                    'w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform',
+                    branchMenuOpen && 'rotate-180'
+                  )}
+                />
+              </button>
+
+              {branchMenuOpen && (
+                <div className="absolute left-3.5 right-3.5 top-full mt-1 bg-[#222222] border border-neutral-700 rounded-2xl p-1.5 shadow-2xl z-50 text-xs space-y-1">
+                  <div className="max-h-44 overflow-y-auto space-y-0.5">
+                    {memberships.map((m) => {
+                      const g = m.gym;
+                      if (!g?._id) return null;
+                      const isCurrent = g._id === gym?._id;
+                      return (
+                        <button
+                          key={g._id}
+                          type="button"
+                          onClick={() => {
+                            setBranchMenuOpen(false);
+                            if (!isCurrent) {
+                              switchGym(g._id);
+                              onClose?.();
+                              navigate('/dashboard');
+                            }
+                          }}
+                          className={cn(
+                            'w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition',
+                            isCurrent
+                              ? 'bg-[#FF7A00]/15 text-[#FF7A00] font-bold'
+                              : 'text-gray-300 hover:bg-neutral-800 hover:text-white'
+                          )}
+                        >
+                          <span className="truncate">{g.name}</span>
+                          {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {isOwner && !user?.isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBranchMenuOpen(false);
+                        setBranchError('');
+                        setNewBranchName('');
+                        setNewBranchCity('');
+                        setAddBranchOpen(true);
+                      }}
+                      className="w-full px-2.5 py-2 rounded-xl border-t border-neutral-800 text-[#FF7A00] hover:bg-neutral-800 font-bold flex items-center gap-1.5 transition"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add New Branch</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Navigation Items */}
           <nav className="px-3.5 py-1 space-y-1 overflow-y-auto flex-1 min-h-0 overscroll-contain sidebar-scrollbar">
@@ -272,8 +388,8 @@ export const Sidebar = ({ isOpen, onClose }) => {
               <span>Install Fit Core App</span>
             </button>
           )}
-          {/* Upgrade to Pro Card: Only shown to Gym Owner */}
-          {isOwner && (
+          {/* Upgrade to Pro Card: Only shown to Gym Owner when subscription is expired or within 7 days of expiry */}
+          {showUpgradeCard && (
             <div className="bg-[#1F1F1F] rounded-2xl p-3.5 text-center border border-neutral-800 relative overflow-hidden group">
               <div className="w-9 h-9 rounded-xl bg-neutral-800/90 mx-auto mb-2 flex items-center justify-center text-[#FF7A00] shadow-inner group-hover:scale-105 transition-transform">
                 <FitCoreLogoIcon className="w-5 h-5 text-[#FF7A00]" />
@@ -370,6 +486,113 @@ export const Sidebar = ({ isOpen, onClose }) => {
           </div>
         </div>
       </aside>
+
+      {/* Add New Gym Branch Modal */}
+      {addBranchOpen && (
+        <div
+          onClick={() => setAddBranchOpen(false)}
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-100 text-[#171717]"
+          >
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#171717] text-[#FF7A00] flex items-center justify-center">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-gray-900">Add New Gym Branch</h3>
+                  <p className="text-xs text-gray-500">Manage multiple branches from one account</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddBranchOpen(false)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBranchError('');
+                if (!newBranchName.trim()) {
+                  setBranchError('Please enter a branch / gym name.');
+                  return;
+                }
+                setIsCreatingBranch(true);
+                try {
+                  await createGymBranch({
+                    name: newBranchName.trim(),
+                    address: newBranchCity.trim() ? { city: newBranchCity.trim() } : {},
+                  });
+                  setAddBranchOpen(false);
+                  onClose?.();
+                  navigate('/dashboard');
+                } catch (err) {
+                  setBranchError(err.response?.data?.message || err.message || 'Failed to create branch');
+                } finally {
+                  setIsCreatingBranch(false);
+                }
+              }}
+              className="p-5 space-y-4 text-xs"
+            >
+              {branchError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold">
+                  {branchError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">Branch / Gym Name *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. FitCore Bandra Branch"
+                  value={newBranchName}
+                  onChange={(e) => setNewBranchName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-semibold mb-1">City (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Mumbai"
+                  value={newBranchCity}
+                  onChange={(e) => setNewBranchCity(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px]">
+                Note: Free trial applies once per owner account. Additional branches require an active SaaS subscription.
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddBranchOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreatingBranch}
+                  className="px-4 py-2 rounded-xl bg-[#FF7A00] hover:bg-[#E66E00] text-white font-bold disabled:opacity-50"
+                >
+                  {isCreatingBranch ? 'Creating...' : 'Create Branch'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 };

@@ -92,20 +92,37 @@ export const LandingPage = () => {
       (plan.durationUnit === 'months' && plan.duration >= 12);
 
     let priceFormatted = '';
+    let originalPriceFormatted = null;
+    let discountPercent = 0;
     let periodFormatted = '';
+
+    const hasOriginal = plan.originalPrice && Number(plan.originalPrice) > Number(plan.price || 0);
 
     if (billingPeriod === 'yearly') {
       if (isAnnual) {
         priceFormatted = `₹${Number(plan.price || 0).toLocaleString('en-IN')}`;
+        if (hasOriginal) {
+          originalPriceFormatted = `₹${Number(plan.originalPrice).toLocaleString('en-IN')}`;
+          discountPercent = Math.round(((plan.originalPrice - plan.price) / plan.originalPrice) * 100);
+        }
         periodFormatted = plan.durationUnit === 'years' && plan.duration > 1 ? `/ ${plan.duration} yrs` : '/ year';
       } else {
         // Annual billing discount (~17% savings = 10 months fee for 12 months)
         const annualPrice = Math.round((Number(plan.price) || 0) * 10);
         priceFormatted = `₹${annualPrice.toLocaleString('en-IN')}`;
+        if (hasOriginal) {
+          const annualOriginal = Math.round(Number(plan.originalPrice) * 10);
+          originalPriceFormatted = `₹${annualOriginal.toLocaleString('en-IN')}`;
+          discountPercent = Math.round(((annualOriginal - annualPrice) / annualOriginal) * 100);
+        }
         periodFormatted = '/ year';
       }
     } else {
       priceFormatted = `₹${Number(plan.price || 0).toLocaleString('en-IN')}`;
+      if (hasOriginal) {
+        originalPriceFormatted = `₹${Number(plan.originalPrice).toLocaleString('en-IN')}`;
+        discountPercent = Math.round(((plan.originalPrice - plan.price) / plan.originalPrice) * 100);
+      }
       if (plan.durationUnit === 'months') {
         periodFormatted = plan.duration === 1 ? '/ month' : `/ ${plan.duration} months`;
       } else if (plan.durationUnit === 'years') {
@@ -133,6 +150,8 @@ export const LandingPage = () => {
       _id: plan._id,
       name: plan.name,
       price: priceFormatted,
+      originalPriceFormatted,
+      discountPercent,
       period: periodFormatted,
       description: plan.description || 'Full-featured gym management platform with automated workflows.',
       badge: plan.badge,
@@ -364,72 +383,12 @@ export const LandingPage = () => {
 
           {/* App Dashboard Preview Mockup */}
           <div id="preview" className="mt-14 max-w-5xl mx-auto">
-            <div className="rounded-3xl bg-[#171717] p-2.5 sm:p-4 shadow-2xl border border-neutral-800">
-              {/* Window Header bar */}
-              <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-800 text-xs text-gray-400">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-red-500/80 inline-block" />
-                  <span className="w-3 h-3 rounded-full bg-yellow-500/80 inline-block" />
-                  <span className="w-3 h-3 rounded-full bg-green-500/80 inline-block" />
-                </div>
-                <div className="px-4 py-1 rounded-full bg-neutral-900 border border-neutral-700/60 text-[11px] font-mono text-gray-300">
-                  app.fitcore.com/dashboard • Vikram Gym
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                  <span className="text-[10px] text-gray-400">Tenant Active</span>
-                </div>
-              </div>
-
-              {/* Mockup Inside Visual */}
-              <div className="bg-[#F8F9FA] rounded-2xl p-4 sm:p-6 text-left">
-                {/* Metric Strip */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Total Members</p>
-                    <p className="text-xl font-bold text-[#171717] mt-0.5">248</p>
-                    <span className="text-[10px] font-bold text-emerald-600">↑ +12% this month</span>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Active Subscriptions</p>
-                    <p className="text-xl font-bold text-[#171717] mt-0.5">230</p>
-                    <span className="text-[10px] font-bold text-emerald-600">↑ 92.7% retention</span>
-                  </div>
-                  <div className="bg-[#171717] p-3.5 rounded-xl text-white shadow-sm border border-neutral-800">
-                    <p className="text-[10px] font-semibold text-gray-300 uppercase">Revenue Collected</p>
-                    <p className="text-xl font-bold text-white mt-0.5">₹82,400</p>
-                    <span className="text-[10px] font-bold text-[#FF7A00]">↑ +18% net flow</span>
-                  </div>
-                  <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-sm">
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase">Expiring in 7 Days</p>
-                    <p className="text-xl font-bold text-[#171717] mt-0.5">14</p>
-                    <span className="text-[10px] font-bold text-amber-600">Automated alerts sent</span>
-                  </div>
-                </div>
-
-                {/* Sub Bar with Quick Actions */}
-                <div className="bg-white rounded-xl p-4 border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#FFF5EB] text-[#FF7A00] flex items-center justify-center font-bold">
-                      <Zap className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-gray-900">Seamless Gym Operations</p>
-                      <p className="text-[11px] text-gray-500">
-                        Record payments, generate receipts, and manage members in under 3 clicks.
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => navigate('/dashboard')}
-                    className="text-xs"
-                  >
-                    Open Full Interface →
-                  </Button>
-                </div>
-              </div>
+            <div className="rounded-3xl overflow-hidden shadow-2xl border border-neutral-800/80 bg-[#171717]">
+              <img
+                src="/images/dashboard-preview.jpg"
+                alt="FitCore Desktop and Mobile Dashboard Preview"
+                className="w-full h-auto block"
+              />
             </div>
           </div>
         </div>
@@ -655,11 +614,21 @@ export const LandingPage = () => {
                   </div>
                   <p className="text-xs text-gray-500 mb-6 min-h-[32px]">{plan.description}</p>
 
-                  <div className="flex items-baseline gap-1 mb-6">
+                  <div className="flex items-baseline gap-2 flex-wrap mb-6">
+                    {plan.originalPriceFormatted && (
+                      <span className="text-lg font-bold text-gray-400 line-through">
+                        {plan.originalPriceFormatted}
+                      </span>
+                    )}
                     <span className="text-3xl sm:text-4xl font-extrabold text-[#171717]">
                       {plan.price}
                     </span>
                     <span className="text-xs text-gray-500 font-medium">{plan.period}</span>
+                    {plan.discountPercent > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                        {plan.discountPercent}% OFF
+                      </span>
+                    )}
                   </div>
 
                   <div className="space-y-3 pt-4 border-t border-gray-100 mb-8">

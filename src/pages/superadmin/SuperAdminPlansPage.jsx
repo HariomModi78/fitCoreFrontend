@@ -4,6 +4,7 @@ import {
   Layers,
   Plus,
   Trash2,
+  Pencil,
   Check,
   ShieldPlus,
   IndianRupee,
@@ -17,6 +18,7 @@ import SuperadminPlanModal from '../../components/modals/SuperadminPlanModal';
 export const SuperAdminPlansPage = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
 
   // Fetch plans
@@ -61,7 +63,10 @@ export const SuperAdminPlansPage = () => {
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditingPlan(null);
+            setIsModalOpen(true);
+          }}
           className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20"
         >
           <Plus className="w-4 h-4" />
@@ -136,11 +141,23 @@ export const SuperAdminPlansPage = () => {
 
                 <div>
                   <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                  <div className="flex items-baseline gap-1 mt-1 text-white">
-                    <span className="text-2xl font-black">₹{plan.price}</span>
+                  <div className="flex items-baseline gap-2 mt-1 text-white flex-wrap">
+                    {plan.originalPrice && plan.originalPrice > plan.price && (
+                      <span className="text-sm font-bold text-gray-500 line-through">
+                        ₹{Number(plan.originalPrice).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    <span className="text-2xl font-black">
+                      ₹{Number(plan.price).toLocaleString('en-IN')}
+                    </span>
                     <span className="text-xs text-gray-400 font-mono">
                       / {plan.duration} {plan.durationUnit || 'months'}
                     </span>
+                    {plan.originalPrice && plan.originalPrice > plan.price && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                        {Math.round(((plan.originalPrice - plan.price) / plan.originalPrice) * 100)}% OFF
+                      </span>
+                    )}
                   </div>
                   {plan.description && (
                     <p className="text-xs text-gray-400 mt-2 line-clamp-2">
@@ -167,28 +184,45 @@ export const SuperAdminPlansPage = () => {
                 <span className="text-[10px] text-gray-500 font-mono">
                   ID: {plan._id.slice(-6)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(`Delete plan "${plan.name}"?`)) {
-                      deletePlanMutation.mutate(plan._id);
-                    }
-                  }}
-                  className="p-1.5 text-gray-500 hover:text-red-400 transition"
-                  title="Delete Plan"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPlan(plan);
+                      setIsModalOpen(true);
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-indigo-400 transition"
+                    title="Edit Plan"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete plan "${plan.name}"?`)) {
+                        deletePlanMutation.mutate(plan._id);
+                      }
+                    }}
+                    className="p-1.5 text-gray-500 hover:text-red-400 transition"
+                    title="Delete Plan"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           ))
         )}
       </div>
 
-      {/* Plan creation modal */}
+      {/* Plan creation/edit modal */}
       <SuperadminPlanModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        plan={editingPlan}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingPlan(null);
+        }}
       />
     </div>
   );

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Dumbbell, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Button from '../components/ui/Button';
 import { useAuth } from '../context/AuthContext';
+import { FitCoreLogoIcon } from '../components/layout/Sidebar';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -55,12 +56,12 @@ export const LoginPage = () => {
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         {/* Brand Logo */}
         <Link to="/" className="inline-flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#171717] flex items-center justify-center text-[#FF7A00] shadow-md">
-            <Dumbbell className="w-6 h-6 text-[#FF7A00]" />
+          <div className="w-10 h-10 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0 shadow-md">
+            <FitCoreLogoIcon className="w-6 h-6 text-[#FF7A00]" />
           </div>
           <div className="text-left">
             <span className="text-2xl font-extrabold tracking-tight text-[#171717]">
-              Fit<span className="text-[#FF7A00]">Core</span>
+              Fit<span className="text-[#FF7A00]"> Core</span>
             </span>
             <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase -mt-1">
               Stronger Together

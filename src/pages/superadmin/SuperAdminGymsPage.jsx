@@ -73,7 +73,7 @@ export const SuperAdminGymsPage = () => {
 
   const handleOpenManageModal = (gym) => {
     setSelectedGym(gym);
-    setNewStatus(gym.status || 'active');
+    setNewStatus(gym.effectiveSaasStatus || gym.saasStatus || gym.status || 'active');
     setExtendDays(0);
   };
 
@@ -116,6 +116,7 @@ export const SuperAdminGymsPage = () => {
             { id: 'all', label: 'All Gyms' },
             { id: 'active', label: 'Active' },
             { id: 'trial', label: 'Trial' },
+            { id: 'expired', label: 'Expired' },
             { id: 'suspended', label: 'Suspended' },
           ].map((tab) => (
             <button
@@ -160,8 +161,7 @@ export const SuperAdminGymsPage = () => {
                 <th className="py-3.5 px-4">Gym Tenant</th>
                 <th className="py-3.5 px-4">Owner Info</th>
                 <th className="py-3.5 px-4">WhatsApp Phone</th>
-                <th className="py-3.5 px-4">Members</th>
-                <th className="py-3.5 px-4">SaaS Subscription</th>
+                <th className="py-3.5 px-4">SaaS Plan & Billing</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -169,23 +169,30 @@ export const SuperAdminGymsPage = () => {
             <tbody className="divide-y divide-gray-800/60 text-gray-300 font-medium">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-500">
+                  <td colSpan={6} className="py-12 text-center text-gray-500">
                     <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     Loading tenants...
                   </td>
                 </tr>
               ) : gyms.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-gray-500">
+                  <td colSpan={6} className="py-12 text-center text-gray-500">
                     No gym tenants matching filter criteria.
                   </td>
                 </tr>
               ) : (
                 gyms.map((gym) => {
-                  const subEnd = gym.subscription?.currentPeriodEnd
-                    ? new Date(gym.subscription.currentPeriodEnd)
-                    : null;
+                  const rawEnd =
+                    gym.saasExpiresAt ||
+                    gym.subscription?.endDate ||
+                    gym.subscription?.currentPeriodEnd;
+                  const subEnd = rawEnd ? new Date(rawEnd) : null;
                   const isExpired = subEnd && subEnd < new Date();
+                  const planName =
+                    gym.subscription?.planNameSnapshot ||
+                    gym.subscription?.planId?.name ||
+                    gym.saasPlanId?.name ||
+                    '14-Day Trial';
 
                   return (
                     <tr key={gym._id} className="hover:bg-gray-800/30 transition">
@@ -219,17 +226,20 @@ export const SuperAdminGymsPage = () => {
                         )}
                       </td>
 
-                      {/* Member Count */}
-                      <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-lg bg-gray-800 font-mono font-bold text-white text-xs">
-                          {gym.memberCount || 0}
-                        </span>
-                      </td>
-
                       {/* SaaS Plan & Expiry */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-white">
-                          {gym.subscription?.planId?.name || 'Trial Plan'}
+                        <div className="font-semibold text-white flex items-center gap-1.5 flex-wrap">
+                          <span>{planName}</span>
+                          {typeof gym.subscription?.amount === 'number' && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
+                              ₹{Number(gym.subscription.amount).toLocaleString('en-IN')}
+                            </span>
+                          )}
+                          {gym.subscription?.couponCode && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-mono">
+                              {gym.subscription.couponCode}
+                            </span>
+                          )}
                         </div>
                         {subEnd && (
                           <span
@@ -237,24 +247,29 @@ export const SuperAdminGymsPage = () => {
                               isExpired ? 'text-red-400' : 'text-gray-400'
                             }`}
                           >
-                            Ends: {subEnd.toLocaleDateString()}
+                            Ends: {subEnd.toLocaleDateString('en-IN')}
                           </span>
                         )}
                       </td>
 
                       {/* Status */}
                       <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            gym.status === 'active'
-                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                              : gym.status === 'trial'
-                              ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                              : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                          }`}
-                        >
-                          {gym.status}
-                        </span>
+                        {(() => {
+                          const st = gym.effectiveSaasStatus || gym.saasStatus || gym.status;
+                          return (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                st === 'active'
+                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                  : st === 'trial'
+                                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                  : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                              }`}
+                            >
+                              {st}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Actions */}

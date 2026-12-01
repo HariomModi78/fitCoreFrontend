@@ -1,10 +1,36 @@
 import apiClient from '../api/apiClient';
 
-export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
+export const launchRazorpayPayment = async ({
+  planId,
+  couponCode = null,
+  attemptId = null,
+  onSuccess,
+  onError,
+  onDismiss,
+}) => {
   try {
     // 1. Create order on backend
-    const res = await apiClient.post('/saas/create-order', { planId });
-    const { order, plan, gym } = res.data;
+    const res = await apiClient.post('/saas/create-order', {
+      planId,
+      couponCode: couponCode || undefined,
+      attemptId: attemptId || undefined,
+    });
+    const { order, plan, gym, couponCode: appliedCouponCode } = res.data;
+
+    // 1b. Handle 100% discount coupon (₹0 payable)
+    if (order?.isFreeOrder) {
+      const verifyRes = await apiClient.post('/saas/verify-payment', {
+        planId: plan._id,
+        couponCode: appliedCouponCode || couponCode || undefined,
+        attemptId: attemptId || undefined,
+        isFreeOrder: true,
+        razorpayOrderId: order.id,
+        razorpayPaymentId: `free_coupon_${Date.now()}`,
+        razorpaySignature: 'coupon_free_verified',
+      });
+      if (onSuccess) onSuccess(verifyRes.data || verifyRes);
+      return;
+    }
 
     const isMockSandbox =
       order.isSandbox ||
@@ -26,6 +52,8 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
           // 3. Verify payment on server
           const verifyRes = await apiClient.post('/saas/verify-payment', {
             planId: plan._id,
+            couponCode: appliedCouponCode || couponCode || undefined,
+            attemptId: attemptId || undefined,
             gymId: gym?._id || localStorage.getItem('fitcore_gym_id'),
             razorpayOrderId: response.razorpay_order_id,
             razorpayPaymentId: response.razorpay_payment_id,
@@ -60,6 +88,12 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
       modal: {
         ondismiss: () => {
           console.log('Razorpay payment modal closed');
+          if (attemptId) {
+            apiClient
+              .patch(`/saas/checkout-attempt/${attemptId}`, { status: 'payment_abandoned' })
+              .catch(() => {});
+          }
+          if (onDismiss) onDismiss();
         },
       },
     };
@@ -67,6 +101,14 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
     if (!isMockSandbox && window.Razorpay) {
       const rzp = new window.Razorpay(options);
       rzp.on('payment.failed', (resp) => {
+        if (attemptId) {
+          apiClient
+            .patch(`/saas/checkout-attempt/${attemptId}`, {
+              status: 'payment_failed',
+              failureReason: resp.error?.description || 'Payment failed',
+            })
+            .catch(() => {});
+        }
         if (onError) onError(resp.error?.description || 'Payment failed');
       });
       rzp.open();
@@ -75,6 +117,8 @@ export const launchRazorpayPayment = async ({ planId, onSuccess, onError }) => {
       console.log('[Razorpay Sandbox Mode]: Processing simulated test checkout for', plan.name);
       const verifyRes = await apiClient.post('/saas/verify-payment', {
         planId: plan._id,
+        couponCode: appliedCouponCode || couponCode || undefined,
+        attemptId: attemptId || undefined,
         razorpayOrderId: order.id,
         razorpayPaymentId: `pay_test_${Date.now()}`,
         razorpaySignature: 'mock_signature_sandbox',

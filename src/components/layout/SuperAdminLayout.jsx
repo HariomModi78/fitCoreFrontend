@@ -4,6 +4,8 @@ import {
   LayoutDashboard,
   Building2,
   Layers,
+  Tag,
+  ShoppingCart,
   Users,
   ShieldAlert,
   ArrowLeft,
@@ -20,6 +22,8 @@ const superAdminNavItems = [
   { name: 'Platform Overview', path: '/superadmin/dashboard', icon: LayoutDashboard },
   { name: 'Gym Tenants', path: '/superadmin/gyms', icon: Building2 },
   { name: 'SaaS Pricing Plans', path: '/superadmin/plans', icon: Layers },
+  { name: 'Coupon Codes', path: '/superadmin/coupons', icon: Tag },
+  { name: 'Checkout Leads', path: '/superadmin/checkout-leads', icon: ShoppingCart },
   { name: 'Platform Users', path: '/superadmin/users', icon: Users },
   { name: 'Audit & Security Logs', path: '/superadmin/audit-logs', icon: ShieldAlert },
 ];

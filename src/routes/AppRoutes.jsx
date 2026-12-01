@@ -14,6 +14,8 @@ import SuperAdminLayout from '../components/layout/SuperAdminLayout';
 import SuperAdminDashboardPage from '../pages/superadmin/SuperAdminDashboardPage';
 import SuperAdminGymsPage from '../pages/superadmin/SuperAdminGymsPage';
 import SuperAdminPlansPage from '../pages/superadmin/SuperAdminPlansPage';
+import SuperAdminCouponsPage from '../pages/superadmin/SuperAdminCouponsPage';
+import SuperAdminCheckoutLeadsPage from '../pages/superadmin/SuperAdminCheckoutLeadsPage';
 import SuperAdminUsersPage from '../pages/superadmin/SuperAdminUsersPage';
 import SuperAdminAuditLogsPage from '../pages/superadmin/SuperAdminAuditLogsPage';
 import DashboardPage from '../pages/DashboardPage';
@@ -25,6 +27,7 @@ import ReportsPage from '../pages/ReportsPage';
 import StaffPage from '../pages/StaffPage';
 import NotificationsPage from '../pages/NotificationsPage';
 import SettingsPage from '../pages/SettingsPage';
+import SaaSCheckoutPage from '../pages/SaaSCheckoutPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
 export const AppRoutes = () => {
@@ -43,6 +46,8 @@ export const AppRoutes = () => {
           <Route path="/superadmin/dashboard" element={<SuperAdminDashboardPage />} />
           <Route path="/superadmin/gyms" element={<SuperAdminGymsPage />} />
           <Route path="/superadmin/plans" element={<SuperAdminPlansPage />} />
+          <Route path="/superadmin/coupons" element={<SuperAdminCouponsPage />} />
+          <Route path="/superadmin/checkout-leads" element={<SuperAdminCheckoutLeadsPage />} />
           <Route path="/superadmin/users" element={<SuperAdminUsersPage />} />
           <Route path="/superadmin/audit-logs" element={<SuperAdminAuditLogsPage />} />
           <Route path="/superadmin" element={<Navigate to="/superadmin/dashboard" replace />} />
@@ -51,8 +56,9 @@ export const AppRoutes = () => {
 
       {/* Protected Routes (Require real login) */}
       <Route element={<ProtectedRoute />}>
-        {/* Onboarding Wizard */}
+        {/* Onboarding Wizard & SaaS Checkout */}
         <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/saas-checkout" element={<SaaSCheckoutPage />} />
 
         {/* Gym Management Workspace Layout */}
         <Route element={<DashboardLayout />}>

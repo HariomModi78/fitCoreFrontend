@@ -40,7 +40,11 @@ export const ProtectedRoute = () => {
     ((gym?.saasExpiresAt && new Date(gym.saasExpiresAt) < new Date()) ||
       gym?.saasStatus === 'expired');
 
-  if (isSaaSExpired && window.location.pathname !== '/onboarding') {
+  if (
+    isSaaSExpired &&
+    window.location.pathname !== '/onboarding' &&
+    window.location.pathname !== '/saas-checkout'
+  ) {
     return (
       <SaaSPaywall
         gym={gym}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -71,6 +71,7 @@ export const checkTemplateErrors = (text) => {
 };
 
 export const SettingsPage = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, gym, setGym, updateGymData, refreshUser } = useAuth();
   const [searchParams] = useSearchParams();
@@ -831,7 +832,14 @@ export const SettingsPage = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {saasPlans.map((plan) => (
+                  {saasPlans.map((plan) => {
+                    const basePrice = Number(plan.price ?? plan.priceMonthly ?? 0);
+                    const hasOriginal = plan.originalPrice && plan.originalPrice > basePrice;
+                    const planDiscountPct = hasOriginal
+                      ? Math.round(((plan.originalPrice - basePrice) / plan.originalPrice) * 100)
+                      : 0;
+
+                    return (
                     <div
                       key={plan._id}
                       className={`p-5 rounded-2xl border transition-all flex flex-col justify-between relative ${
@@ -852,13 +860,27 @@ export const SettingsPage = () => {
                           <p className="text-[11px] text-gray-500 mt-0.5">{plan.description}</p>
                         </div>
 
-                        <div className="flex items-baseline gap-1 py-1 border-t border-gray-100">
-                          <span className="text-2xl font-extrabold text-gray-900">
-                            ₹{Number(plan.price ?? plan.priceMonthly ?? 0).toLocaleString()}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            / {plan.duration || 1} {plan.durationUnit || 'month(s)'}
-                          </span>
+                        <div className="py-1.5 border-t border-gray-100">
+                          <div className="flex items-baseline gap-2 flex-wrap">
+                            {hasOriginal && (
+                              <span className="text-sm font-bold text-gray-400 line-through">
+                                ₹{Number(plan.originalPrice).toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            <span className="text-2xl font-extrabold text-gray-900">
+                              ₹{basePrice.toLocaleString('en-IN')}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              / {plan.duration || 1} {plan.durationUnit || 'month(s)'}
+                            </span>
+                          </div>
+                          {hasOriginal && (
+                            <div className="mt-1">
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                {planDiscountPct}% OFF
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-1.5 text-[11px] text-gray-600">
@@ -878,40 +900,16 @@ export const SettingsPage = () => {
                       <div className="pt-5">
                         <button
                           type="button"
-                          disabled={isPurchasing}
-                          onClick={async () => {
-                            setIsPurchasing(true);
-                            await launchRazorpayPayment({
-                              planId: plan._id,
-                              onSuccess: (resData) => {
-                                setIsPurchasing(false);
-                                const updatedGym = resData?.gym;
-                                if (updatedGym) {
-                                  if (updateGymData) updateGymData(updatedGym);
-                                  if (setGym) setGym(updatedGym);
-                                  localStorage.setItem('fitcore_gym', JSON.stringify(updatedGym));
-                                }
-                                setSubscriptionSuccess(resData);
-                                setSaasMessage(`Subscription renewed successfully via Razorpay!`);
-                                queryClient.invalidateQueries({ queryKey: ['saasStatus'] });
-                                queryClient.invalidateQueries({ queryKey: ['gymProfile'] });
-                                queryClient.invalidateQueries({ queryKey: ['notifications'] });
-                                queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
-                              },
-                              onError: (err) => {
-                                setIsPurchasing(false);
-                                alert(err);
-                              },
-                            });
-                          }}
+                          onClick={() => navigate(`/saas-checkout?planId=${plan._id}`)}
                           className="w-full py-2 px-3 rounded-xl bg-[#171717] hover:bg-[#FF7A00] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
-                          <span>Renew via Razorpay</span>
+                          <span>Buy / Renew Plan</span>
                         </button>
                       </div>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               </div>
             </div>

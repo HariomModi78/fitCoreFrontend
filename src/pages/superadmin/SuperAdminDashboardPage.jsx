@@ -108,21 +108,21 @@ export const SuperAdminDashboardPage = () => {
           </div>
         </div>
 
-        {/* Platform Gym Members */}
+        {/* Registered Gym Owners & Active Paid Licenses */}
         <div className="bg-[#111827] border border-gray-800 rounded-2xl p-5 space-y-3 relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-400">Total Gym Members</span>
+            <span className="text-xs font-semibold text-gray-400">Gym Owners & Licenses</span>
             <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div>
             <span className="text-3xl font-black text-white">
-              {(summary.totalMembers || 0).toLocaleString('en-IN')}
+              {(summary.totalOwners || 0).toLocaleString('en-IN')}
             </span>
             <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-400 font-semibold">
               <TrendingUp className="w-3.5 h-3.5" />
-              <span>{summary.activeMemberSubs || 0} active workout plans</span>
+              <span>{summary.activePaidSubscriptions || 0} active paid SaaS licenses</span>
             </div>
           </div>
         </div>
@@ -166,7 +166,7 @@ export const SuperAdminDashboardPage = () => {
               <tr>
                 <th className="py-3 px-3">Gym Name</th>
                 <th className="py-3 px-3">Owner Contact</th>
-                <th className="py-3 px-3">WhatsApp Status</th>
+                <th className="py-3 px-3">SaaS Plan & Expiry</th>
                 <th className="py-3 px-3">Tenant Status</th>
                 <th className="py-3 px-3 text-right">Registered</th>
               </tr>
@@ -186,34 +186,43 @@ export const SuperAdminDashboardPage = () => {
                       <span className="text-[10px] font-mono text-gray-500">/{g.slug}</span>
                     </td>
                     <td className="py-3 px-3">
-                      <div>{g.ownerId?.name || 'Owner'}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span>{g.ownerId?.name || 'Owner'}</span>
+                        {g.ownerId?.phoneVerified && (
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" title="WhatsApp Verified" />
+                        )}
+                      </div>
                       <div className="text-[11px] text-gray-400 font-mono">
                         {g.ownerId?.email || g.email}
                       </div>
                     </td>
                     <td className="py-3 px-3">
-                      {g.ownerId?.phoneVerified ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <ShieldCheck className="w-3 h-3 text-emerald-400" /> Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-800 text-gray-400">
-                          Unverified
-                        </span>
-                      )}
+                      <div className="font-semibold text-white">
+                        {g.saasPlanId?.name || (g.saasStatus === 'trial' ? '14-Day Trial' : 'No Active Plan')}
+                      </div>
+                      <div className="text-[11px] text-gray-400 font-mono">
+                        {g.saasExpiresAt
+                          ? `Expires: ${new Date(g.saasExpiresAt).toLocaleDateString('en-IN')}`
+                          : 'Trial'}
+                      </div>
                     </td>
                     <td className="py-3 px-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          g.status === 'active'
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                            : g.status === 'trial'
-                            ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                            : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                        }`}
-                      >
-                        {g.status}
-                      </span>
+                      {(() => {
+                        const st = g.effectiveSaasStatus || g.saasStatus || g.status;
+                        return (
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              st === 'active'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : st === 'trial'
+                                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                            }`}
+                          >
+                            {st}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-3 text-right text-gray-500 font-mono text-[11px]">
                       {g.createdAt ? new Date(g.createdAt).toLocaleDateString() : 'N/A'}

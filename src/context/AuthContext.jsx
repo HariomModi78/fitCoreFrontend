@@ -13,6 +13,10 @@ export const AuthProvider = ({ children }) => {
     const saved = localStorage.getItem('fitcore_gym');
     return saved ? JSON.parse(saved) : null;
   });
+  const [memberships, setMemberships] = useState(() => {
+    const saved = localStorage.getItem('fitcore_memberships');
+    return saved ? JSON.parse(saved) : [];
+  });
   const [role, setRole] = useState(() => localStorage.getItem('fitcore_role') || 'owner');
   const [permissions, setPermissions] = useState(() => {
     const saved = localStorage.getItem('fitcore_permissions');
@@ -47,6 +51,10 @@ export const AuthProvider = ({ children }) => {
             const activePerms = res.data.permissions || (activeRole === 'owner' ? ['*'] : []);
             setRole(activeRole);
             setPermissions(activePerms);
+            if (Array.isArray(res.data.memberships)) {
+              setMemberships(res.data.memberships);
+              localStorage.setItem('fitcore_memberships', JSON.stringify(res.data.memberships));
+            }
 
             localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
             localStorage.setItem('fitcore_role', activeRole);
@@ -97,6 +105,10 @@ export const AuthProvider = ({ children }) => {
       setToken(res.data.token);
       setRole(activeRole);
       setPermissions(activePerms);
+      if (Array.isArray(res.data.memberships)) {
+        setMemberships(res.data.memberships);
+        localStorage.setItem('fitcore_memberships', JSON.stringify(res.data.memberships));
+      }
 
       localStorage.setItem('fitcore_token', res.data.token);
       localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
@@ -121,6 +133,10 @@ export const AuthProvider = ({ children }) => {
       setToken(res.data.token);
       setRole(activeRole);
       setPermissions(activePerms);
+      if (Array.isArray(res.data.memberships)) {
+        setMemberships(res.data.memberships);
+        localStorage.setItem('fitcore_memberships', JSON.stringify(res.data.memberships));
+      }
 
       localStorage.setItem('fitcore_token', res.data.token);
       localStorage.setItem('fitcore_user', JSON.stringify(res.data.user));
@@ -139,7 +155,66 @@ export const AuthProvider = ({ children }) => {
     if (updatedGym) {
       localStorage.setItem('fitcore_gym', JSON.stringify(updatedGym));
       localStorage.setItem('fitcore_gym_id', updatedGym._id);
+      setMemberships((prev) => {
+        const next = prev.map((m) =>
+          m.gym?._id === updatedGym._id ? { ...m, gym: updatedGym } : m
+        );
+        localStorage.setItem('fitcore_memberships', JSON.stringify(next));
+        return next;
+      });
     }
+  };
+
+  const switchGym = (targetGymId) => {
+    const target = memberships.find((m) => m.gym?._id === targetGymId);
+    if (!target || !target.gym) return;
+
+    try {
+      queryClient.clear();
+    } catch (e) {}
+
+    const nextRole = target.role || 'owner';
+    const nextPerms = target.permissions || (nextRole === 'owner' ? ['*'] : []);
+
+    setGym(target.gym);
+    setRole(nextRole);
+    setPermissions(nextPerms);
+
+    localStorage.setItem('fitcore_gym', JSON.stringify(target.gym));
+    localStorage.setItem('fitcore_gym_id', target.gym._id);
+    localStorage.setItem('fitcore_role', nextRole);
+    localStorage.setItem('fitcore_permissions', JSON.stringify(nextPerms));
+  };
+
+  const createGymBranch = async (branchPayload) => {
+    const res = await apiClient.post('/gyms/branches', branchPayload);
+    if (res.success && res.data?.gym) {
+      const newGym = res.data.gym;
+      const newMembership = res.data.membership || {
+        gym: newGym,
+        role: 'owner',
+        permissions: ['*'],
+      };
+
+      const nextMemberships = [...memberships, newMembership];
+      setMemberships(nextMemberships);
+      localStorage.setItem('fitcore_memberships', JSON.stringify(nextMemberships));
+
+      try {
+        queryClient.clear();
+      } catch (e) {}
+
+      setGym(newGym);
+      setRole('owner');
+      setPermissions(newMembership.permissions || ['*']);
+      localStorage.setItem('fitcore_gym', JSON.stringify(newGym));
+      localStorage.setItem('fitcore_gym_id', newGym._id);
+      localStorage.setItem('fitcore_role', 'owner');
+      localStorage.setItem('fitcore_permissions', JSON.stringify(newMembership.permissions || ['*']));
+
+      return res.data;
+    }
+    return res.data;
   };
 
   const updateUserData = (updatedUser) => {
@@ -186,12 +261,14 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('fitcore_user');
     localStorage.removeItem('fitcore_gym');
     localStorage.removeItem('fitcore_gym_id');
+    localStorage.removeItem('fitcore_memberships');
     localStorage.removeItem('fitcore_role');
     localStorage.removeItem('fitcore_permissions');
     sessionStorage.clear();
 
     setUser(null);
     setGym(null);
+    setMemberships([]);
     setToken(null);
     setRole('staff');
     setPermissions([]);
@@ -241,6 +318,7 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         gym,
+        memberships,
         token,
         role,
         permissions,
@@ -252,6 +330,8 @@ export const AuthProvider = ({ children }) => {
         register,
         logout,
         setGym,
+        switchGym,
+        createGymBranch,
         updateGymData,
         updateUserData,
         refreshUser,
