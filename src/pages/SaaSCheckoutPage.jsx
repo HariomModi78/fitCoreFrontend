@@ -29,11 +29,11 @@ export const SaaSCheckoutPage = () => {
 
   const planId = searchParams.get('planId');
 
-  // Auto-filled billing details
-  const [billingName, setBillingName] = useState(user?.name || '');
-  const [gymName, setGymName] = useState(gym?.name || '');
-  const [billingEmail, setBillingEmail] = useState(gym?.email || user?.email || '');
-  const [billingPhone, setBillingPhone] = useState(gym?.phone || user?.phone || '');
+  // Auto-filled read-only billing details
+  const billingName = user?.name || '';
+  const gymName = gym?.name || '';
+  const billingEmail = gym?.email || user?.email || '';
+  const billingPhone = gym?.phone || user?.phone || '';
 
   // Coupon state
   const [couponInput, setCouponInput] = useState('');
@@ -48,13 +48,6 @@ export const SaaSCheckoutPage = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState(null);
-
-  useEffect(() => {
-    if (user?.name && !billingName) setBillingName(user.name);
-    if (gym?.name && !gymName) setGymName(gym.name);
-    if ((gym?.email || user?.email) && !billingEmail) setBillingEmail(gym?.email || user?.email);
-    if ((gym?.phone || user?.phone) && !billingPhone) setBillingPhone(gym?.phone || user?.phone);
-  }, [user, gym]);
 
   const { data: plans = [], isLoading: isLoadingPlans } = useQuery({
     queryKey: ['saasPlans'],
@@ -452,8 +445,9 @@ export const SaaSCheckoutPage = () => {
                       <input
                         type="text"
                         value={gymName}
-                        onChange={(e) => setGymName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none font-medium"
+                        readOnly
+                        tabIndex={-1}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-100/70 text-gray-600 outline-none font-medium cursor-not-allowed select-none"
                       />
                     </div>
                   </div>
@@ -465,8 +459,9 @@ export const SaaSCheckoutPage = () => {
                       <input
                         type="text"
                         value={billingName}
-                        onChange={(e) => setBillingName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none font-medium"
+                        readOnly
+                        tabIndex={-1}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-100/70 text-gray-600 outline-none font-medium cursor-not-allowed select-none"
                       />
                     </div>
                   </div>
@@ -478,8 +473,9 @@ export const SaaSCheckoutPage = () => {
                       <input
                         type="email"
                         value={billingEmail}
-                        onChange={(e) => setBillingEmail(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none font-medium"
+                        readOnly
+                        tabIndex={-1}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-100/70 text-gray-600 outline-none font-medium cursor-not-allowed select-none"
                       />
                     </div>
                   </div>
@@ -491,8 +487,9 @@ export const SaaSCheckoutPage = () => {
                       <input
                         type="text"
                         value={billingPhone}
-                        onChange={(e) => setBillingPhone(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00] outline-none font-medium"
+                        readOnly
+                        tabIndex={-1}
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-gray-100/70 text-gray-600 outline-none font-medium cursor-not-allowed select-none"
                       />
                     </div>
                   </div>

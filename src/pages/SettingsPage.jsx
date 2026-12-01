@@ -797,7 +797,7 @@ export const SettingsPage = () => {
                             ? new Date(saasStatus.saasExpiresAt).toLocaleDateString()
                             : 'Active'}
                         </strong>{' '}
-                        ({saasStatus?.daysLeft ?? 14} days remaining)
+                        ({saasStatus?.daysLeft ?? 7} days remaining)
                       </span>
                     )}
                   </p>
@@ -816,7 +816,7 @@ export const SettingsPage = () => {
                     {saasStatus?.isExpired
                       ? 'Expired'
                       : saasStatus?.saasStatus === 'trial'
-                      ? '14-Day Trial'
+                      ? `${saasStatus?.trialDays || (saasStatus?.daysLeft > 7 ? 14 : 7)}-Day Trial`
                       : 'Active License'}
                   </span>
                 </div>

@@ -1,10 +1,11 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import SaaSPaywall from '../components/saas/SaaSPaywall';
 import AccountSuspendedPage from '../pages/AccountSuspendedPage';
 
 export const ProtectedRoute = () => {
+  const location = useLocation();
   const { isAuthenticated, isLoading, gym, user, updateGymData } = useAuth();
 
   if (isLoading) {
@@ -30,7 +31,7 @@ export const ProtectedRoute = () => {
     return <AccountSuspendedPage gym={gym} user={user} />;
   }
 
-  if (gym && gym.onboardingCompleted === false && window.location.pathname !== '/onboarding') {
+  if (gym && gym.onboardingCompleted === false && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />;
   }
 
@@ -42,8 +43,8 @@ export const ProtectedRoute = () => {
 
   if (
     isSaaSExpired &&
-    window.location.pathname !== '/onboarding' &&
-    window.location.pathname !== '/saas-checkout'
+    location.pathname !== '/onboarding' &&
+    location.pathname !== '/saas-checkout'
   ) {
     return (
       <SaaSPaywall

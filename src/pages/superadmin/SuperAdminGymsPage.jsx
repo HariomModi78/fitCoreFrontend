@@ -192,7 +192,7 @@ export const SuperAdminGymsPage = () => {
                     gym.subscription?.planNameSnapshot ||
                     gym.subscription?.planId?.name ||
                     gym.saasPlanId?.name ||
-                    '14-Day Trial';
+                    '7-Day Trial';
 
                   return (
                     <tr key={gym._id} className="hover:bg-gray-800/30 transition">
@@ -351,7 +351,7 @@ export const SuperAdminGymsPage = () => {
                   value={newStatus}
                   options={[
                     { value: 'active', label: 'Active (Full platform access)', badge: 'Active' },
-                    { value: 'trial', label: 'Trial (14-day trial evaluation)', badge: 'Trial' },
+                    { value: 'trial', label: 'Trial (7-day trial evaluation)', badge: 'Trial' },
                     { value: 'suspended', label: 'Suspended (Blocked with paywall barrier)', badge: 'Suspended' },
                     { value: 'inactive', label: 'Inactive' },
                   ]}

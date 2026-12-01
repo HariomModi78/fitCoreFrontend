@@ -75,6 +75,7 @@ export const SuperadminPlanModal = ({ isOpen, onClose, plan = null }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (savePlanMutation.isPending) return;
     const newErrors = {};
     if (!name.trim()) newErrors.name = 'Please enter SaaS plan name';
     if (!duration || parseInt(duration, 10) <= 0) newErrors.duration = 'Please enter duration';

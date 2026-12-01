@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   CreditCard,
@@ -39,6 +39,7 @@ export const RecordPaymentModal = ({
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
 
@@ -123,6 +124,7 @@ export const RecordPaymentModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting || submitLockRef.current) return;
     setError('');
 
     const newErrors = {};
@@ -139,6 +141,7 @@ export const RecordPaymentModal = ({
     }
 
     try {
+      submitLockRef.current = true;
       setIsSubmitting(true);
       const res = await apiClient.post('/payments', {
         memberId: formData.memberId,
@@ -241,6 +244,7 @@ export const RecordPaymentModal = ({
     } catch (err) {
       setError(err.message || 'Failed to record payment');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

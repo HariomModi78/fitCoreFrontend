@@ -26,7 +26,7 @@ export const SaaSPaywall = ({ gym }) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 w-screen h-screen z-[99999] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-md overflow-y-auto animate-fade-in select-none"
+      className="fixed inset-0 w-screen h-screen z-[99999] flex justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-md overflow-y-auto animate-fade-in select-none"
       style={{
         position: 'fixed',
         top: 0,
@@ -83,7 +83,15 @@ export const SaaSPaywall = ({ gym }) => {
             Loading subscription plans...
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div
+            className={`grid gap-5 ${
+              plans.length === 1
+                ? 'grid-cols-1 max-w-sm mx-auto'
+                : plans.length === 2
+                ? 'grid-cols-1 md:grid-cols-2 max-w-2xl mx-auto'
+                : 'grid-cols-1 md:grid-cols-3'
+            }`}
+          >
             {plans.map((p) => {
               const isPopular = p.badge?.toLowerCase().includes('popular') || p.badge?.toLowerCase().includes('best');
               const basePrice = Number(p.price ?? p.priceMonthly ?? 0);

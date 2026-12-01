@@ -24,11 +24,21 @@ import {
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Card from '../components/ui/Card';
+import { useAuth } from '../context/AuthContext';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [billingPeriod, setBillingPeriod] = useState('monthly');
+
+  const dashboardPath = user?.isSuperAdmin ? '/superadmin/dashboard' : '/dashboard';
+  const userInitials = (user?.name || user?.email || 'U')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
 
   // Fetch SaaS subscription plans directly from DB
   const { data: saasPlans = [], isLoading: isLoadingPlans } = useQuery({
@@ -214,32 +224,65 @@ export const LandingPage = () => {
           </nav>
 
           {/* Actions (Tablet & Desktop) */}
-          <div className="hidden sm:flex items-center gap-3">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate('/login')}
-            >
-              Sign In
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => navigate('/register')}
-            >
-              Create Gym Account
-            </Button>
-          </div>
+          {isAuthenticated ? (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate(dashboardPath)}
+                title={`Go to Dashboard (${user?.name || 'Account'})`}
+                aria-label="Go to Dashboard"
+                className="w-10 h-10 rounded-full bg-gradient-to-br from-[#FF8A00] to-[#FF6A00] text-white font-bold text-xs flex items-center justify-center shadow-md shadow-[#FF7A00]/25 ring-2 ring-white hover:ring-[#FF7A00]/40 hover:scale-105 transition-all overflow-hidden"
+              >
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name || 'Dashboard'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{userInitials}</span>
+                )}
+              </button>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
+                aria-label="Toggle menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="hidden sm:flex items-center gap-3">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => navigate('/login')}
+                >
+                  Sign In
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                  onClick={() => navigate('/register')}
+                >
+                  Create Gym Account
+                </Button>
+              </div>
+
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
+                aria-label="Toggle menu"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+            </>
+          )}
         </div>
 
         {/* Mobile Dropdown Menu */}
@@ -277,29 +320,46 @@ export const LandingPage = () => {
             </nav>
 
             <div className="pt-4 border-t border-gray-100 flex flex-col gap-2.5">
-              <Button
-                variant="primary"
-                size="md"
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate('/register');
-                }}
-                className="w-full justify-center text-sm font-bold shadow-md shadow-[#FF7A00]/20"
-              >
-                Create Gym Account
-              </Button>
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate('/login');
-                }}
-                className="w-full justify-center text-sm font-semibold"
-              >
-                Sign In
-              </Button>
+              {isAuthenticated ? (
+                <Button
+                  variant="primary"
+                  size="md"
+                  rightIcon={<ArrowRight className="w-4 h-4" />}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate(dashboardPath);
+                  }}
+                  className="w-full justify-center text-sm font-bold shadow-md shadow-[#FF7A00]/20"
+                >
+                  Go to Dashboard
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/register');
+                    }}
+                    className="w-full justify-center text-sm font-bold shadow-md shadow-[#FF7A00]/20"
+                  >
+                    Create Gym Account
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/login');
+                    }}
+                    className="w-full justify-center text-sm font-semibold"
+                  >
+                    Sign In
+                  </Button>
+                </>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -352,7 +412,7 @@ export const LandingPage = () => {
               onClick={() => navigate('/register')}
               className="w-full sm:w-auto shadow-highlight"
             >
-              Start 14-Day Free Trial
+              Start 7-Day Free Trial
             </Button>
             <Button
               variant="secondary"

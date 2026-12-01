@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Phone, Mail, Calendar, Layers, IndianRupee } from 'lucide-react';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
@@ -24,18 +24,22 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
   const [isReminderEnabled, setIsReminderEnabled] = useState(true);
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [error, setError] = useState('');
 
-  // Keep plan & initial amount synced when plans load
+  const hasInitializedPlanRef = useRef(Boolean(plans[0]?._id));
+
+  // Keep plan & initial amount synced only when plans first load
   useEffect(() => {
-    if (!formData.planId && plans.length > 0) {
+    if (!hasInitializedPlanRef.current && plans.length > 0) {
+      hasInitializedPlanRef.current = true;
       setFormData((prev) => ({
         ...prev,
         planId: plans[0]._id,
         amountPaid: prev.amountPaid || String(plans[0].price),
       }));
     }
-  }, [plans, formData.planId]);
+  }, [plans]);
 
   if (!isOpen) return null;
 
@@ -77,6 +81,7 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
     setIsReminderEnabled(true);
     setFieldErrors({});
     setError('');
+    hasInitializedPlanRef.current = Boolean(plans[0]?._id);
   };
 
   const handleClose = () => {
@@ -86,6 +91,7 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting || submitLockRef.current) return;
     setError('');
 
     const newErrors = {};
@@ -107,6 +113,7 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
     }
 
     try {
+      submitLockRef.current = true;
       setIsSubmitting(true);
       // 1. Create Member
       const memberRes = await apiClient.post('/members', {
@@ -224,7 +231,7 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
       // Update dashboard summary metrics directly in memory without sending an extra network call
       queryClient.setQueriesData({ queryKey: ['dashboardSummary'] }, (oldData) => {
         if (!oldData) return oldData;
-        const paidAmount = parseFloat(formData.amountPaid) || 0;
+        const paidAmount = formData.planId ? parseFloat(formData.amountPaid) || 0 : 0;
         const isAct = finalMember.status === 'active';
         return {
           ...oldData,
@@ -259,6 +266,7 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
     } catch (err) {
       setError(err.message || 'Failed to register member');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -401,11 +409,12 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
                   })),
                 ]}
                 onChange={(e) => {
+                  hasInitializedPlanRef.current = true;
                   const selected = plans.find((p) => p._id === e.target.value);
                   setFormData({
                     ...formData,
                     planId: e.target.value,
-                    amountPaid: selected ? String(selected.price) : formData.amountPaid,
+                    amountPaid: selected ? String(selected.price) : '',
                   });
                 }}
               />

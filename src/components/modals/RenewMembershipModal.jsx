@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   X,
@@ -43,6 +43,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const submitLockRef = useRef(false);
 
   // 1. Dynamic member search query (scalable for 2,000+ members, debounced)
   const { data: memberSearchResults, isLoading: isSearchingMembers } = useQuery({
@@ -116,6 +117,9 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
     },
     onSuccess: (data) => {
       const renewedSub = data?.subscription;
+      const prevStatus = selectedMember?.status || 'upcoming';
+      const newStatus = renewedSub?.status || 'active';
+
       if (renewedSub) {
         queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
           if (!oldData) return oldData;
@@ -123,7 +127,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             if (m._id !== selectedMemberId) return m;
             return {
               ...m,
-              status: 'active',
+              status: newStatus,
               dueAmount: typeof renewedSub.dueAmount === 'number' ? renewedSub.dueAmount : 0,
               currentSubscriptionId: renewedSub,
             };
@@ -131,28 +135,92 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
 
           if (Array.isArray(oldData)) return oldData.map(updateMem);
           if (oldData.members && Array.isArray(oldData.members)) {
+            const updatedCounts = oldData.counts ? { ...oldData.counts } : undefined;
+            if (updatedCounts && prevStatus !== newStatus) {
+              if (newStatus === 'active') updatedCounts.active = (updatedCounts.active || 0) + 1;
+              if (prevStatus === 'expired') {
+                updatedCounts.expired = Math.max(0, (updatedCounts.expired || 0) - 1);
+              } else if (prevStatus === 'upcoming') {
+                updatedCounts.upcoming = Math.max(0, (updatedCounts.upcoming || 0) - 1);
+              }
+            }
             return {
               ...oldData,
               members: oldData.members.map(updateMem),
+              ...(updatedCounts ? { counts: updatedCounts } : {}),
             };
           }
           return oldData;
         });
+
+        queryClient.setQueriesData({ queryKey: ['members-search-for-renewal'] }, (oldData) => {
+          if (!Array.isArray(oldData)) return oldData;
+          return oldData.map((m) =>
+            m._id !== selectedMemberId
+              ? m
+              : {
+                  ...m,
+                  status: newStatus,
+                  dueAmount: typeof renewedSub.dueAmount === 'number' ? renewedSub.dueAmount : 0,
+                  currentSubscriptionId: renewedSub,
+                }
+          );
+        });
       }
 
-      // Update dashboard revenue directly in memory without firing a network call
+      // Update dashboard metrics & status breakdown immediately in memory
       queryClient.setQueriesData({ queryKey: ['dashboardSummary'] }, (oldData) => {
         if (!oldData) return oldData;
         const paid = parseFloat(amountPaid) || 0;
+        const becameActive = newStatus === 'active' && prevStatus !== 'active';
+
+        const nextActive = becameActive
+          ? (oldData.metrics?.activeMembers || 0) + 1
+          : oldData.metrics?.activeMembers || 0;
+        const nextExpired =
+          becameActive && prevStatus === 'expired'
+            ? Math.max(0, (oldData.metrics?.expiredMembers || 0) - 1)
+            : oldData.metrics?.expiredMembers || 0;
+        const nextPending =
+          becameActive && prevStatus !== 'expired'
+            ? Math.max(0, (oldData.metrics?.pendingMembers || 0) - 1)
+            : oldData.metrics?.pendingMembers || 0;
+
+        const nextBreakdown = Array.isArray(oldData.statusBreakdown)
+          ? oldData.statusBreakdown.map((item) => {
+              if (!becameActive) return item;
+              if (item.name === 'Active') return { ...item, value: nextActive };
+              if (item.name === 'Expired') return { ...item, value: nextExpired };
+              if (item.name === 'Pending') return { ...item, value: nextPending };
+              return item;
+            })
+          : oldData.statusBreakdown;
+
         return {
           ...oldData,
           metrics: {
             ...oldData.metrics,
+            activeMembers: nextActive,
+            expiredMembers: nextExpired,
+            pendingMembers: nextPending,
             revenueThisPeriod: (oldData.metrics?.revenueThisPeriod || 0) + paid,
           },
+          statusBreakdown: nextBreakdown,
+          recentActivities: [
+            {
+              id: renewedSub?._id || selectedMemberId,
+              title: 'Membership renewed',
+              detail: `${selectedMember?.name || 'Member'} (${selectedPlan?.name || 'Plan'})`,
+              time: new Date().toISOString(),
+            },
+            ...(oldData.recentActivities || []).slice(0, 4),
+          ],
         };
       });
 
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      queryClient.invalidateQueries({ queryKey: ['members-search-for-renewal'] });
       queryClient.invalidateQueries({ queryKey: ['payments'], refetchType: 'none' });
       queryClient.invalidateQueries({ queryKey: ['subscriptions'], refetchType: 'none' });
       setSuccessMsg('Membership renewed successfully!');
@@ -163,11 +231,13 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
       }, 1500);
     },
     onError: (err) => {
+      submitLockRef.current = false;
       setErrorMsg(err.response?.data?.message || 'Failed to renew membership');
     },
   });
 
   const resetForm = () => {
+    submitLockRef.current = false;
     setSelectedMember(null);
     setSelectedMemberId('');
     setMemberSearchQuery('');
@@ -222,6 +292,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitLockRef.current || renewMutation.isPending || successMsg) return;
     setErrorMsg('');
 
     const newErrors = {};
@@ -237,6 +308,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
       return;
     }
 
+    submitLockRef.current = true;
     renewMutation.mutate({
       planId: selectedPlanId,
       renewalStartDate: startDate,
@@ -700,11 +772,12 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer Submit */}
-        <div className="p-4 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0 mt-auto">
+        <div className="p-4 bg-gray-50/80 border-t border-gray-100 flex items-center justify-end gap-3 shrink-0 mt-auto">
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="secondary"
+            size="md"
+            disabled={renewMutation.isPending || Boolean(successMsg)}
             onClick={() => {
               resetForm();
               onClose();
@@ -715,10 +788,15 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
           <Button
             type="submit"
             variant="primary"
-            size="sm"
+            size="md"
             isLoading={renewMutation.isPending}
+            disabled={renewMutation.isPending || Boolean(successMsg)}
           >
-            Confirm Renewal
+            {renewMutation.isPending
+              ? 'Renewing...'
+              : successMsg
+              ? 'Renewed!'
+              : 'Confirm Renewal'}
           </Button>
         </div>
       </form>

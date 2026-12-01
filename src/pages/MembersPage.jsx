@@ -21,6 +21,7 @@ import {
 import StatCard from '../components/ui/StatCard';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
+import ConfirmModal from '../components/ui/ConfirmModal';
 import apiClient from '../api/apiClient';
 import AddMemberModal from '../components/modals/AddMemberModal';
 import SendBroadcastModal from '../components/modals/SendBroadcastModal';
@@ -36,6 +37,7 @@ export const MembersPage = () => {
   const [page, setPage] = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [memberToArchive, setMemberToArchive] = useState(null);
 
   // Fetch real members from DB with debounced search
   const { data: membersResponse, isLoading } = useQuery({
@@ -454,11 +456,7 @@ export const MembersPage = () => {
                             {(isOwner || hasPermission('manage_members')) && (
                               <button
                                 title="Archive Member"
-                                onClick={() => {
-                                  if (window.confirm(`Are you sure you want to archive ${member.name}?`)) {
-                                    archiveMutation.mutate(member._id);
-                                  }
-                                }}
+                                onClick={() => setMemberToArchive(member)}
                                 className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -570,11 +568,7 @@ export const MembersPage = () => {
                         {(isOwner || hasPermission('manage_members')) && (
                           <button
                             title="Archive Member"
-                            onClick={() => {
-                              if (window.confirm(`Are you sure you want to archive ${member.name}?`)) {
-                                archiveMutation.mutate(member._id);
-                              }
-                            }}
+                            onClick={() => setMemberToArchive(member)}
                             className="p-1.5 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -630,6 +624,27 @@ export const MembersPage = () => {
       <SendBroadcastModal
         isOpen={isBroadcastModalOpen}
         onClose={() => setIsBroadcastModalOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(memberToArchive)}
+        onClose={() => setMemberToArchive(null)}
+        onConfirm={() => {
+          if (!memberToArchive) return;
+          archiveMutation.mutate(memberToArchive._id, {
+            onSuccess: () => setMemberToArchive(null),
+          });
+        }}
+        title="Archive Member"
+        message={
+          memberToArchive
+            ? `Are you sure you want to archive ${memberToArchive.name}? They will be removed from your active members list.`
+            : ''
+        }
+        confirmText="Archive Member"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={archiveMutation.isPending}
       />
     </div>
   );

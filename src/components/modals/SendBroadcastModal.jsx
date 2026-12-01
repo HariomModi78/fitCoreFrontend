@@ -140,6 +140,7 @@ export const SendBroadcastModal = ({ isOpen, onClose, existingBroadcast = null }
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (broadcastMutation.isPending) return;
     const newErrors = {};
 
     if (!formData.title.trim()) {

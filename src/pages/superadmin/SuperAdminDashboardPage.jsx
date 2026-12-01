@@ -198,7 +198,7 @@ export const SuperAdminDashboardPage = () => {
                     </td>
                     <td className="py-3 px-3">
                       <div className="font-semibold text-white">
-                        {g.saasPlanId?.name || (g.saasStatus === 'trial' ? '14-Day Trial' : 'No Active Plan')}
+                        {g.saasPlanId?.name || (g.saasStatus === 'trial' ? '7-Day Trial' : 'No Active Plan')}
                       </div>
                       <div className="text-[11px] text-gray-400 font-mono">
                         {g.saasExpiresAt

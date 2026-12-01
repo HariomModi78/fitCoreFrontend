@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { X, Layers, IndianRupee, Clock, Tag } from 'lucide-react';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
@@ -16,6 +16,7 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
     description: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
 
@@ -23,6 +24,7 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting || submitLockRef.current) return;
     setError('');
 
     const newErrors = {};
@@ -42,6 +44,7 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
     }
 
     try {
+      submitLockRef.current = true;
       setIsSubmitting(true);
       const res = await apiClient.post('/membership-plans', {
         name: formData.name,
@@ -99,6 +102,7 @@ export const CreatePlanModal = ({ isOpen, onClose }) => {
     } catch (err) {
       setError(err.message || 'Failed to create plan');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
