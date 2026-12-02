@@ -816,7 +816,7 @@ export const SettingsPage = () => {
                     {saasStatus?.isExpired
                       ? 'Expired'
                       : saasStatus?.saasStatus === 'trial'
-                      ? `${saasStatus?.trialDays || (saasStatus?.daysLeft > 7 ? 14 : 7)}-Day Trial`
+                      ? `${(saasStatus?.daysLeft )}-Day Trial`
                       : 'Active License'}
                   </span>
                 </div>
