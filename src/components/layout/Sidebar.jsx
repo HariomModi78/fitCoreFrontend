@@ -334,7 +334,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
                       {badge && (
                         <span
                           className={cn(
-                            'px-2 py-0.5 rounded-full text-[10px] font-bold',
+                            'min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold leading-none shrink-0',
                             isActive
                               ? 'bg-white text-[#FF7A00]'
                               : 'bg-[#FF7A00] text-white'

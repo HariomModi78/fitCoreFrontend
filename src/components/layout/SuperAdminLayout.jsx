@@ -36,7 +36,7 @@ export const SuperAdminLayout = () => {
   return (
     <div className="min-h-screen bg-[#0B0F19] text-gray-100 flex flex-col lg:flex-row font-sans selection:bg-indigo-500 selection:text-white">
       {/* Mobile Top Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 bg-[#111827] border-b border-gray-800">
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3.5 bg-[#111827]/95 backdrop-blur-md border-b border-gray-800">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black shadow-md shadow-indigo-600/30">
             <Shield className="w-4 h-4" />
@@ -52,15 +52,24 @@ export const SuperAdminLayout = () => {
         </div>
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 text-gray-400 hover:text-white"
+          className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+          aria-label="Toggle navigation menu"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden"
+        />
+      )}
+
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#111827] border-r border-gray-800 flex flex-col justify-between transition-transform duration-300 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#111827] border-r border-gray-800 flex flex-col justify-between overflow-y-auto transition-transform duration-300 lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

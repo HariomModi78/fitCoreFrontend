@@ -351,15 +351,15 @@ export const SettingsPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#171717]">Gym Settings & Reminders</h1>
-        <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-[#171717]">Gym Settings & Reminders</h1>
+        <p className="text-xs sm:text-sm text-gray-500 mt-1">
           Configure gym profile, automated expiry timing, and WhatsApp renewal notifications.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 lg:gap-6 items-start">
         {/* Navigation Tabs */}
-        <div className="space-y-1">
+        <div className="flex flex-wrap md:flex-col gap-2">
           {[
             { id: 'profile', name: 'Gym Profile', icon: Building },
             { id: 'reminders', name: 'Expiry Reminders & WhatsApp', icon: Bell },
@@ -370,13 +370,13 @@ export const SettingsPage = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                className={`flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shrink-0 md:w-full text-left ${
                   activeTab === tab.id
                     ? 'bg-[#FF7A00] text-white shadow-sm'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    : 'bg-white md:bg-transparent border border-gray-200 md:border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{tab.name}</span>
               </button>
             );
@@ -384,7 +384,7 @@ export const SettingsPage = () => {
         </div>
 
         {/* Content Box */}
-        <div className="md:col-span-3 bg-white rounded-2xl border border-gray-100 p-6 shadow-subtle space-y-6">
+        <div className="md:col-span-3 bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 shadow-subtle space-y-6 min-w-0">
           {successMessage && (
             <div className="p-3.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -393,10 +393,10 @@ export const SettingsPage = () => {
           )}
 
           {scanResult && (
-            <div className="p-3.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-blue-600" />
-                <span>
+            <div className="p-3.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <RefreshCw className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span className="break-words">
                   Scan Completed: Checked {scanResult.checked} active subscriptions. Generated {scanResult.created} new alert(s).
                 </span>
               </div>
@@ -520,13 +520,13 @@ export const SettingsPage = () => {
           {/* TAB 2: Reminders & WhatsApp System */}
           {activeTab === 'reminders' && (
             <form onSubmit={handleRemindersSubmit} className="space-y-6 text-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
-                <div>
-                  <h3 className="text-base font-bold text-[#171717] flex items-center gap-2">
-                    <Smartphone className="w-5 h-5 text-[#25D366]" />
-                    Automated Expiry Timing & WhatsApp Messages
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-[#171717] flex items-center gap-2">
+                    <Smartphone className="w-5 h-5 text-[#25D366] shrink-0" />
+                    <span>Automated Expiry Timing & WhatsApp Messages</span>
                   </h3>
-                  <p className="text-gray-500 text-[11px] mt-0.5">
+                  <p className="text-gray-500 text-[11px] sm:text-xs mt-0.5">
                     Configure when the system notifies members before expiration (e.g. 5 days before and on expiry day).
                   </p>
                 </div>
@@ -534,7 +534,8 @@ export const SettingsPage = () => {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${triggerScanMutation.isPending ? 'animate-spin' : ''}`} />}
+                  className="w-full sm:w-auto justify-center shrink-0"
+                  leftIcon={<RefreshCw className={`w-3.5 h-3.5 shrink-0 ${triggerScanMutation.isPending ? 'animate-spin' : ''}`} />}
                   onClick={() => triggerScanMutation.mutate()}
                   isLoading={triggerScanMutation.isPending}
                 >
@@ -574,16 +575,22 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* Custom days input */}
-                <div className="flex items-center gap-2 max-w-sm">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-md">
                   <input
                     type="text"
                     inputMode="numeric"
                     placeholder="Enter days (e.g. 24, 15, 10)"
                     value={customDayInput}
                     onChange={(e) => setCustomDayInput(e.target.value.replace(/\D/g, ''))}
-                    className="flex-1 px-3 py-1.5 bg-gray-50 rounded-xl border border-gray-200 outline-none text-xs focus:border-[#FF7A00]"
+                    className="flex-1 px-3 py-2 sm:py-1.5 bg-gray-50 rounded-xl border border-gray-200 outline-none text-xs focus:border-[#FF7A00]"
                   />
-                  <Button type="button" variant="outline" size="sm" onClick={addCustomDay}>
+                  <Button
+                    type="button"
+                    variant="outlineOrange"
+                    size="sm"
+                    className="justify-center shrink-0"
+                    onClick={addCustomDay}
+                  >
                     Add Alert Day
                   </Button>
                 </div>
@@ -638,19 +645,19 @@ export const SettingsPage = () => {
               </div>
 
               {/* WhatsApp Toggle */}
-              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center font-bold">
+              <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl bg-[#25D366] text-white flex items-center justify-center font-bold shrink-0">
                     <MessageSquare className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="font-bold text-emerald-950 text-xs">Enable WhatsApp Expiry Dispatch</h4>
-                    <p className="text-[11px] text-emerald-700">
+                    <p className="text-[11px] text-emerald-700 leading-relaxed">
                       Generate direct one-click WhatsApp messages for members and automated renewal reminders.
                     </p>
                   </div>
                 </div>
-                <label className="relative inline-flex items-center cursor-pointer">
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
                   <input
                     type="checkbox"
                     checked={whatsappEnabled}
@@ -663,12 +670,12 @@ export const SettingsPage = () => {
 
               {/* WhatsApp Live Preview Simulation */}
               <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <span className="font-bold text-gray-800 text-xs flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#FF7A00]" />
-                    Live WhatsApp Alert Preview (Auto-generated for members)
+                    <Sparkles className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
+                    <span>Live WhatsApp Alert Preview (Auto-generated for members)</span>
                   </span>
-                  <div className="flex flex-wrap items-center gap-1 bg-white p-0.5 rounded-lg border border-gray-200 text-[10px]">
+                  <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded-lg border border-gray-200 text-[10px] self-start sm:self-auto">
                     {reminderDays.length === 0 ? (
                       <span className="px-2 py-0.5 text-gray-400">No alert triggers set</span>
                     ) : (
@@ -679,7 +686,7 @@ export const SettingsPage = () => {
                             type="button"
                             key={day}
                             onClick={() => setSelectedPreviewDay(day)}
-                            className={`px-2 py-0.5 rounded font-semibold transition-all ${
+                            className={`px-2 py-0.5 rounded font-semibold transition-all whitespace-nowrap ${
                               isSelected
                                 ? 'bg-[#171717] text-white shadow-xs'
                                 : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
@@ -694,8 +701,8 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* WhatsApp Chat Bubble */}
-                <div className="bg-[#EFEAE2] p-4 rounded-xl border border-[#D9D3CA] max-w-lg">
-                  <div className="bg-white rounded-lg p-3 text-xs text-gray-800 shadow-sm relative leading-relaxed">
+                <div className="bg-[#EFEAE2] p-3 sm:p-4 rounded-xl border border-[#D9D3CA] w-full max-w-lg">
+                  <div className="bg-white rounded-lg p-3 text-xs text-gray-800 shadow-sm relative leading-relaxed break-words">
                     <p>{generatePreviewText()}</p>
                     <div className="flex items-center justify-end gap-1 mt-1 text-[9px] text-gray-400">
                       <span>Just now</span>
@@ -705,14 +712,15 @@ export const SettingsPage = () => {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <span className="text-[11px] text-gray-400">
+              <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <span className="text-[11px] text-gray-400 text-center sm:text-left">
                   Standardized verified WhatsApp message format with gym contact & member info.
                 </span>
                 <Button
                   type="submit"
                   variant="primary"
                   size="md"
+                  className="w-full sm:w-auto justify-center shrink-0"
                   isLoading={updateProfileMutation.isPending}
                 >
                   Save Expiry & WhatsApp Settings

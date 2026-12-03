@@ -73,33 +73,37 @@ export const MembersPage = () => {
       return memberId;
     },
     onSuccess: (deletedId) => {
-      // Instantly remove member from cache without refetching all members
+      const fallbackStatus = memberToArchive?.status;
+      // Instantly remove member from cache and update all status counts
       queryClient.setQueriesData({ queryKey: ['members'] }, (oldData) => {
         if (!oldData) return oldData;
         if (Array.isArray(oldData)) return oldData.filter((m) => m._id !== deletedId);
         if (oldData.members && Array.isArray(oldData.members)) {
           const removed = oldData.members.find((m) => m._id === deletedId);
+          const statusKey = removed?.status || fallbackStatus;
+          const nextCounts = oldData.counts ? { ...oldData.counts } : undefined;
+          if (nextCounts) {
+            nextCounts.total = Math.max(0, (nextCounts.total || 0) - 1);
+            if (statusKey && statusKey in nextCounts) {
+              nextCounts[statusKey] = Math.max(0, (nextCounts[statusKey] || 0) - 1);
+            }
+          }
           return {
             ...oldData,
             members: oldData.members.filter((m) => m._id !== deletedId),
-            counts: {
-              ...oldData.counts,
-              total: Math.max(0, (oldData.counts?.total || 1) - 1),
-              active:
-                removed?.status === 'active'
-                  ? Math.max(0, (oldData.counts?.active || 1) - 1)
-                  : oldData.counts?.active || 0,
-            },
-            pagination: oldData.pagination
-              ? {
-                  ...oldData.pagination,
-                  total: Math.max(0, (oldData.pagination.total || 1) - 1),
-                }
-              : oldData.pagination,
+            counts: nextCounts,
+            pagination:
+              oldData.pagination && removed
+                ? {
+                    ...oldData.pagination,
+                    total: Math.max(0, (oldData.pagination.total || 1) - 1),
+                  }
+                : oldData.pagination,
           };
         }
         return oldData;
       });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
       queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
     },
   });

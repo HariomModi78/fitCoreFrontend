@@ -110,7 +110,7 @@ export const SuperAdminCouponsPage = () => {
             resetForm();
             setIsModalOpen(true);
           }}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Create Coupon Code</span>
@@ -140,8 +140,9 @@ export const SuperAdminCouponsPage = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
               <thead className="bg-gray-900/60 border-b border-gray-800 text-gray-400 uppercase text-[10px] tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">Code</th>
@@ -229,17 +230,91 @@ export const SuperAdminCouponsPage = () => {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+
+            {/* Mobile Card Rows */}
+            <div className="md:hidden divide-y divide-gray-800/80">
+              {coupons.map((c) => {
+                const isExpired = c.expiresAt && new Date() > new Date(c.expiresAt);
+                return (
+                  <div key={c._id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-mono font-bold tracking-wider text-xs">
+                          {c.code}
+                        </span>
+                        {c.description && (
+                          <p className="text-[11px] text-gray-400 mt-1 break-words">{c.description}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Delete coupon "${c.code}"?`)) {
+                            deleteCouponMutation.mutate(c._id);
+                          }
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-red-400 transition shrink-0"
+                        title="Delete Coupon"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 p-3 bg-gray-900/60 rounded-xl text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-500 block font-semibold">Discount</span>
+                        <span className="font-bold text-white">
+                          {c.discountType === 'percentage'
+                            ? `${c.discountValue}% OFF`
+                            : `₹${Number(c.discountValue).toLocaleString('en-IN')} OFF`}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 block font-semibold">Usage</span>
+                        <span className="font-mono text-gray-200">
+                          {c.usedCount || 0} / {c.maxUses ? c.maxUses : '∞'}
+                        </span>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between gap-2 pt-2 border-t border-gray-800/80">
+                        <span className={`text-[11px] ${isExpired ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                          {c.expiresAt
+                            ? `Exp: ${new Date(c.expiresAt).toLocaleDateString('en-IN')}${isExpired ? ' (Expired)' : ''}`
+                            : 'No expiry'}
+                        </span>
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px]">
+                          <input
+                            type="checkbox"
+                            checked={c.isActive !== false}
+                            onChange={(e) =>
+                              toggleStatusMutation.mutate({
+                                id: c._id,
+                                isActive: e.target.checked,
+                              })
+                            }
+                            className="rounded accent-indigo-600"
+                          />
+                          <span className={c.isActive !== false ? 'text-emerald-400 font-semibold' : 'text-gray-500'}>
+                            {c.isActive !== false ? 'Active' : 'Disabled'}
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </div>
 
       {/* Create Coupon Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-[#111827] border border-gray-800 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div className="p-5 border-b border-gray-800 flex items-center justify-between">
+          <div className="bg-[#111827] border border-gray-800 rounded-3xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-4 sm:p-5 border-b border-gray-800 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center shrink-0">
                   <Tag className="w-5 h-5" />
                 </div>
                 <div>
@@ -249,13 +324,13 @@ export const SuperAdminCouponsPage = () => {
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1 min-h-0">
               {errorMsg && (
                 <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-medium">
                   {errorMsg}
@@ -273,7 +348,7 @@ export const SuperAdminCouponsPage = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-gray-300 font-semibold mb-1">Discount Type</label>
                   <select
@@ -302,7 +377,7 @@ export const SuperAdminCouponsPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {discountType === 'percentage' && (
                   <div>
                     <label className="block text-gray-300 font-semibold mb-1">Max Discount (₹)</label>

@@ -14,6 +14,7 @@ export const Modal = ({
   children,
   maxWidth = 'max-w-lg',
   className = '',
+  centered = false,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -40,7 +41,9 @@ export const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 w-screen h-screen z-[99999] overflow-y-auto flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+      className={`fixed inset-0 w-screen h-screen z-[99999] overflow-y-auto flex justify-center bg-black/80 backdrop-blur-md animate-in fade-in ${
+        centered ? 'items-center p-4' : 'items-stretch sm:items-center p-0 sm:p-4'
+      }`}
       style={{
         position: 'fixed',
         top: 0,
@@ -60,7 +63,11 @@ export const Modal = ({
       }}
     >
       <div
-        className={`bg-white rounded-none sm:rounded-3xl w-full h-full sm:h-auto ${maxWidth} shadow-2xl border-0 sm:border border-gray-100 overflow-hidden flex flex-col max-h-[100dvh] sm:max-h-[90dvh] my-0 sm:my-auto ${className}`}
+        className={`bg-white w-full ${maxWidth} shadow-2xl border-gray-100 overflow-hidden flex flex-col ${
+          centered
+            ? 'rounded-3xl h-auto border max-h-[90dvh] my-auto'
+            : 'rounded-none sm:rounded-3xl h-full sm:h-auto border-0 sm:border max-h-[100dvh] sm:max-h-[90dvh] my-0 sm:my-auto'
+        } ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}

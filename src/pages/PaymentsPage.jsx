@@ -483,7 +483,7 @@ export const PaymentsPage = () => {
             </div>
 
             {/* Payment Method Filter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { id: 'all', label: 'All Methods' },
                 { id: 'upi', label: 'UPI' },
@@ -772,7 +772,7 @@ export const PaymentsPage = () => {
           {/* Subfilter & Search Toolbar */}
           <div className="p-4 sm:p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Balance Subfilter Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setDueSubfilter('all')}

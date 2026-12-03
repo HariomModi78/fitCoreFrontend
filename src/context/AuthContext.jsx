@@ -89,6 +89,24 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, [token]);
 
+  useEffect(() => {
+    const handleSaasExpired = (event) => {
+      const detail = event?.detail;
+      setGym((prev) => {
+        if (!prev) return prev;
+        const updated = {
+          ...prev,
+          saasStatus: 'expired',
+          ...(detail?.saasExpiresAt ? { saasExpiresAt: detail.saasExpiresAt } : {}),
+        };
+        localStorage.setItem('fitcore_gym', JSON.stringify(updated));
+        return updated;
+      });
+    };
+    window.addEventListener('fitcore:saas-expired', handleSaasExpired);
+    return () => window.removeEventListener('fitcore:saas-expired', handleSaasExpired);
+  }, []);
+
   const login = async (identifier, password) => {
     const raw = typeof identifier === 'string' ? identifier.trim() : identifier;
     const res = await apiClient.post('/auth/login', {

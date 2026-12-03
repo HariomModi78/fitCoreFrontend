@@ -36,10 +36,17 @@ export const ProtectedRoute = () => {
   }
 
   // Paywall check: If gym's SaaS subscription/trial has expired, display paywall barrier
+  const now = new Date();
+  const expiresAt = gym?.saasExpiresAt ? new Date(gym.saasExpiresAt) : null;
+  const trialEndsAt = gym?.trialEndsAt ? new Date(gym.trialEndsAt) : null;
+  const hasValidExpiresAt = Boolean(expiresAt && now <= expiresAt);
+  const hasValidTrial = Boolean(
+    (gym?.saasStatus === 'trial' || !expiresAt) && trialEndsAt && now <= trialEndsAt
+  );
   const isSaaSExpired =
     !user?.isSuperAdmin &&
-    ((gym?.saasExpiresAt && new Date(gym.saasExpiresAt) < new Date()) ||
-      gym?.saasStatus === 'expired');
+    Boolean(gym) &&
+    (gym?.saasStatus === 'expired' || (!hasValidExpiresAt && !hasValidTrial));
 
   if (
     isSaaSExpired &&

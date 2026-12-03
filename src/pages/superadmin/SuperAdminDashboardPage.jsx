@@ -160,7 +160,7 @@ export const SuperAdminDashboardPage = () => {
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="text-[11px] text-gray-400 uppercase tracking-wider border-b border-gray-800">
               <tr>
@@ -232,6 +232,66 @@ export const SuperAdminDashboardPage = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card Rows */}
+        <div className="md:hidden divide-y divide-gray-800/80">
+          {recentGyms.length === 0 ? (
+            <div className="py-8 text-center text-xs text-gray-500">
+              No gym tenants found.
+            </div>
+          ) : (
+            recentGyms.map((g) => {
+              const st = g.effectiveSaasStatus || g.saasStatus || g.status;
+              return (
+                <div key={g._id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-sm truncate">{g.name}</p>
+                      <p className="text-[11px] font-mono text-gray-500 truncate">/{g.slug}</p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        st === 'active'
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          : st === 'trial'
+                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                          : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                      }`}
+                    >
+                      {st}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 p-3 bg-gray-900/60 rounded-xl text-xs">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-gray-500 block font-semibold">Owner</span>
+                      <span className="font-semibold text-white flex items-center gap-1 truncate">
+                        <span className="truncate">{g.ownerId?.name || 'Owner'}</span>
+                        {g.ownerId?.phoneVerified && (
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        )}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-gray-500 block font-semibold">SaaS Plan</span>
+                      <span className="font-semibold text-white truncate block">
+                        {g.saasPlanId?.name || (g.saasStatus === 'trial' ? '7-Day Trial' : 'No Active Plan')}
+                      </span>
+                    </div>
+                    <div className="col-span-2 flex items-center justify-between gap-2 pt-2 border-t border-gray-800/80 text-[11px] text-gray-400 font-mono">
+                      <span className="truncate">{g.ownerId?.email || g.email}</span>
+                      <span className="shrink-0">
+                        {g.saasExpiresAt
+                          ? `Exp: ${new Date(g.saasExpiresAt).toLocaleDateString('en-IN')}`
+                          : 'Trial'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

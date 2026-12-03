@@ -109,9 +109,9 @@ export const SuperAdminGymsPage = () => {
       )}
 
       {/* Filter Tabs & Search Bar */}
-      <div className="bg-[#111827] border border-gray-800 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-[#111827] border border-gray-800 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         {/* Status filter tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
           {[
             { id: 'all', label: 'All Gyms' },
             { id: 'active', label: 'Active' },
@@ -154,7 +154,7 @@ export const SuperAdminGymsPage = () => {
 
       {/* Gym Tenants Table */}
       <div className="bg-[#111827] border border-gray-800 rounded-3xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="text-[11px] text-gray-400 uppercase tracking-wider bg-gray-900/60 border-b border-gray-800">
               <tr>
@@ -290,9 +290,98 @@ export const SuperAdminGymsPage = () => {
           </table>
         </div>
 
+        {/* Mobile Card Rows */}
+        <div className="md:hidden divide-y divide-gray-800/80">
+          {isLoading ? (
+            <div className="py-12 text-center text-xs text-gray-500">
+              <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              Loading tenants...
+            </div>
+          ) : gyms.length === 0 ? (
+            <div className="py-12 text-center text-xs text-gray-500">
+              No gym tenants matching filter criteria.
+            </div>
+          ) : (
+            gyms.map((gym) => {
+              const rawEnd =
+                gym.saasExpiresAt ||
+                gym.subscription?.endDate ||
+                gym.subscription?.currentPeriodEnd;
+              const subEnd = rawEnd ? new Date(rawEnd) : null;
+              const isExpired = subEnd && subEnd < new Date();
+              const planName =
+                gym.subscription?.planNameSnapshot ||
+                gym.subscription?.planId?.name ||
+                gym.saasPlanId?.name ||
+                '7-Day Trial';
+              const st = gym.effectiveSaasStatus || gym.saasStatus || gym.status;
+
+              return (
+                <div key={gym._id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-white text-sm truncate">{gym.name}</p>
+                      <p className="text-[11px] font-mono text-indigo-400 truncate">/{gym.slug}</p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                        st === 'active'
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          : st === 'trial'
+                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                          : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                      }`}
+                    >
+                      {st}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 p-3 bg-gray-900/60 rounded-xl text-xs">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-gray-500 block font-semibold">Owner</span>
+                      <span className="font-semibold text-white truncate block">
+                        {gym.ownerId?.name || 'Manager'}
+                      </span>
+                      <span className="text-[10px] text-gray-400 font-mono truncate block">
+                        {gym.ownerId?.email || gym.email}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-gray-500 block font-semibold">Plan & Billing</span>
+                      <span className="font-semibold text-white truncate block">{planName}</span>
+                      {subEnd && (
+                        <span className={`text-[10px] font-mono block ${isExpired ? 'text-red-400' : 'text-gray-400'}`}>
+                          Ends: {subEnd.toLocaleDateString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="col-span-2 flex items-center justify-between gap-2 pt-2 border-t border-gray-800/80">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-gray-300 text-[11px] truncate">
+                          {gym.phone || 'N/A'}
+                        </span>
+                        {gym.ownerId?.phoneVerified && (
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleOpenManageModal(gym)}
+                        className="px-3 py-1.5 bg-gray-800 hover:bg-indigo-600 hover:text-white rounded-xl text-[11px] font-bold text-gray-300 transition inline-flex items-center gap-1 shrink-0"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                        <span>Manage</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
         {/* Pagination controls */}
         {pagination.totalPages > 1 && (
-          <div className="p-4 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
+          <div className="p-4 border-t border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-400">
             <span>
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} gyms)
             </span>
@@ -300,14 +389,14 @@ export const SuperAdminGymsPage = () => {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 bg-gray-800 rounded-lg text-white disabled:opacity-40"
+                className="flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 bg-gray-800 rounded-lg text-white disabled:opacity-40"
               >
                 Previous
               </button>
               <button
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1 bg-gray-800 rounded-lg text-white disabled:opacity-40"
+                className="flex-1 sm:flex-initial px-3 py-1.5 sm:py-1 bg-gray-800 rounded-lg text-white disabled:opacity-40"
               >
                 Next
               </button>
@@ -352,8 +441,7 @@ export const SuperAdminGymsPage = () => {
                   options={[
                     { value: 'active', label: 'Active (Full platform access)', badge: 'Active' },
                     { value: 'trial', label: 'Trial (7-day trial evaluation)', badge: 'Trial' },
-                    { value: 'suspended', label: 'Suspended (Blocked with paywall barrier)', badge: 'Suspended' },
-                    { value: 'inactive', label: 'Inactive' },
+                    { value: 'suspended', label: 'Suspended (Workspace access blocked)', badge: 'Suspended' },
                   ]}
                   onChange={(e) => setNewStatus(e.target.value)}
                 />
@@ -363,7 +451,7 @@ export const SuperAdminGymsPage = () => {
                 <label className="block text-gray-400 font-semibold mb-1">
                   Grant / Extend Complimentary Days
                 </label>
-                <div className="grid grid-cols-4 gap-2 mb-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
                   {[7, 15, 30, 90].map((d) => (
                     <button
                       key={d}

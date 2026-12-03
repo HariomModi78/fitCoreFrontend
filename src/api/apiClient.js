@@ -86,6 +86,22 @@ apiClient.interceptors.response.use(
       // Do not hard reload if on landing page or public route
     }
 
+    if (customError.statusCode === 402) {
+      const payload = error.response?.data?.data;
+      const savedGym = localStorage.getItem('fitcore_gym');
+      if (savedGym) {
+        try {
+          const parsed = JSON.parse(savedGym);
+          parsed.saasStatus = 'expired';
+          if (payload?.saasExpiresAt) parsed.saasExpiresAt = payload.saasExpiresAt;
+          localStorage.setItem('fitcore_gym', JSON.stringify(parsed));
+        } catch (e) {}
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('fitcore:saas-expired', { detail: payload }));
+      }
+    }
+
     if (customError.message?.toLowerCase().includes('suspended')) {
       const savedGym = localStorage.getItem('fitcore_gym');
       if (savedGym) {

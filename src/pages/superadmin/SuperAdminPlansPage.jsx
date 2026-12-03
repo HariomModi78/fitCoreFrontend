@@ -67,7 +67,7 @@ export const SuperAdminPlansPage = () => {
             setEditingPlan(null);
             setIsModalOpen(true);
           }}
-          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Create New SaaS Plan</span>
@@ -82,14 +82,14 @@ export const SuperAdminPlansPage = () => {
       )}
 
       {/* Plans Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
         {isLoading ? (
-          <div className="col-span-3 py-16 text-center text-gray-500">
+          <div className="col-span-full py-16 text-center text-gray-500">
             <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
             Loading subscription catalog...
           </div>
         ) : plans.length === 0 ? (
-          <div className="col-span-3 bg-[#111827] border border-gray-800 rounded-3xl p-12 text-center text-gray-400 space-y-4">
+          <div className="col-span-full bg-[#111827] border border-gray-800 rounded-3xl p-8 sm:p-12 text-center text-gray-400 space-y-4">
             <Layers className="w-10 h-10 text-gray-600 mx-auto" />
             <h3 className="text-base font-bold text-white">No SaaS Plans Created Yet</h3>
             <p className="text-xs max-w-sm mx-auto text-gray-500">
