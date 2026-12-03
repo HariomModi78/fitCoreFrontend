@@ -155,18 +155,20 @@ export const RecordPaymentModal = ({
       const newPayment = res?.data;
       const paidAmount = parseFloat(formData.amount);
 
-      // Directly update payments cache in memory without calling GET
+      // Directly update payments cache in memory for instant UI feedback
       if (newPayment) {
         queryClient.setQueriesData({ queryKey: ['payments'] }, (oldData) => {
           if (!oldData) return oldData;
           const prevPayments = Array.isArray(oldData.payments) ? oldData.payments : [];
           const limit = oldData.pagination?.limit || 20;
 
-          // Update pending dues in memory
+          // Update pending dues & advance credits in memory (keep non-zero balances)
+          let foundInDues = false;
           const updatedPendingDues = (oldData.pendingDues || [])
             .map((due) => {
               const dueMemberId = due.member?._id || due.member;
-              if (dueMemberId === formData.memberId) {
+              if (String(dueMemberId) === String(formData.memberId)) {
+                foundInDues = true;
                 const remainingDue = (Number(due.dueAmount) || 0) - paidAmount;
                 return {
                   ...due,
@@ -176,7 +178,24 @@ export const RecordPaymentModal = ({
               }
               return due;
             })
-            .filter((due) => due.dueAmount > 0);
+            .filter((due) => Number(due.dueAmount) !== 0);
+
+          if (!foundInDues && selectedMember) {
+            const currentDue = Number(selectedMember.dueAmount || 0);
+            const nextDue = currentDue - paidAmount;
+            if (nextDue !== 0) {
+              updatedPendingDues.unshift({
+                _id: newPayment.subscriptionId || selectedMember.currentSubscriptionId?._id || formData.memberId,
+                member: selectedMember,
+                planName: selectedMember.currentSubscriptionId?.planNameSnapshot || 'Membership',
+                dueAmount: nextDue,
+                amountPaid: (Number(selectedMember.currentSubscriptionId?.amountPaid) || 0) + paidAmount,
+              });
+            }
+          }
+
+          const pendingOnly = updatedPendingDues.filter((d) => Number(d.dueAmount) > 0);
+          const advancesOnly = updatedPendingDues.filter((d) => Number(d.dueAmount) < 0);
 
           return {
             ...oldData,
@@ -187,7 +206,10 @@ export const RecordPaymentModal = ({
               paymentsTodayAmount: (Number(oldData.overview?.paymentsTodayAmount) || 0) + paidAmount,
               paymentsTodayCount: (Number(oldData.overview?.paymentsTodayCount) || 0) + 1,
               totalCollectedThisMonth: (Number(oldData.overview?.totalCollectedThisMonth) || 0) + paidAmount,
-              pendingDuesTotal: Math.max(0, (Number(oldData.overview?.pendingDuesTotal) || 0) - paidAmount),
+              pendingDuesTotal: pendingOnly.reduce((sum, d) => sum + Number(d.dueAmount || 0), 0),
+              pendingMembersCount: pendingOnly.length,
+              totalAdvanceCredits: advancesOnly.reduce((sum, d) => sum + Math.abs(Number(d.dueAmount || 0)), 0),
+              advanceMembersCount: advancesOnly.length,
             },
             pagination: {
               ...oldData.pagination,
@@ -239,6 +261,11 @@ export const RecordPaymentModal = ({
           },
         };
       });
+
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+      queryClient.invalidateQueries({ queryKey: ['members-search-for-payment'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboardSummary'] });
 
       onClose();
     } catch (err) {
