@@ -86,7 +86,7 @@
 
 @layer components {
   .fitcore-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#C25700] text-white font-medium text-sm transition-all duration-200 hover:bg-[#A84B00] active:scale-[0.98] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#C25700]/40 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF7A00] text-white font-medium text-sm transition-all duration-200 hover:bg-[#E66E00] active:scale-[0.98] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FF7A00]/40 disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .fitcore-btn-secondary {
