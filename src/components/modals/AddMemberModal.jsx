@@ -3,6 +3,7 @@ import { X, User, Phone, Mail, Calendar, Layers, IndianRupee } from 'lucide-reac
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import Select from '../ui/Select';
+import PhoneInput, { isValidPhoneNumber } from '../ui/PhoneInput';
 import apiClient from '../../api/apiClient';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -100,8 +101,8 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
     }
     if (!formData.phone.trim()) {
       newErrors.phone = 'Please enter mobile number';
-    } else if (formData.phone.trim().length < 10) {
-      newErrors.phone = 'Phone number must be at least 10 digits';
+    } else if (!isValidPhoneNumber(formData.phone)) {
+      newErrors.phone = 'Please enter a valid mobile number';
     }
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = 'Please enter a valid email address';
@@ -325,25 +326,16 @@ export const AddMemberModal = ({ isOpen, onClose, plans = [], onSuccess, onMembe
 
             <div>
               <label className="block font-semibold text-gray-700 mb-1">Phone Number *</label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="e.g. 9876543210"
-                  maxLength={10}
-                  value={formData.phone}
-                  onChange={(e) => {
-                    setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) });
-                    if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
-                  }}
-                  className={`w-full pl-9 pr-3 py-2 rounded-xl border outline-none transition-colors ${
-                    fieldErrors.phone
-                      ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
-                  }`}
-                />
-              </div>
+              <PhoneInput
+                hasError={Boolean(fieldErrors.phone)}
+                placeholder="e.g. 9876543210"
+                value={formData.phone}
+                onChange={(fullPhone) => {
+                  setFormData({ ...formData, phone: fullPhone });
+                  if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                }}
+                inputClassName="py-2 text-xs"
+              />
               {fieldErrors.phone && (
                 <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1 animate-in fade-in">
                   <span>⚠️</span> {fieldErrors.phone}

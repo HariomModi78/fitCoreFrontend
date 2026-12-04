@@ -32,6 +32,7 @@ import { useAuth } from '../context/AuthContext';
 import { launchRazorpayPayment } from '../utils/razorpay';
 import SuperadminPlanModal from '../components/modals/SuperadminPlanModal';
 import Modal from '../components/ui/Modal';
+import PhoneInput, { isValidPhoneNumber } from '../components/ui/PhoneInput';
 
 const ALLOWED_VARIABLES = [
   '{memberName}',
@@ -124,8 +125,8 @@ export const SettingsPage = () => {
   const handleSendVerifyOtp = async () => {
     setVerifyError('');
     const targetPhone = verifyPhone || user?.phone || profileData.phone;
-    if (!targetPhone || targetPhone.replace(/\D/g, '').length < 10) {
-      setVerifyError('Please enter a valid 10-digit mobile number');
+    if (!targetPhone || !isValidPhoneNumber(targetPhone)) {
+      setVerifyError('Please enter a valid mobile number');
       return;
     }
 
@@ -461,15 +462,12 @@ export const SettingsPage = () => {
                       </button>
                     )}
                   </div>
-                  <input
+                  <PhoneInput
                     id="gym-phone"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={10}
                     value={profileData.phone}
-                    onChange={(e) => setProfileData({ ...profileData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                    className="w-full px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 focus:bg-white focus:border-[#FF7A00] outline-none"
+                    onChange={(fullPhone) => setProfileData({ ...profileData, phone: fullPhone })}
                     placeholder="9876543210"
+                    inputClassName="py-2 text-xs"
                   />
                 </div>
 
@@ -1012,17 +1010,13 @@ export const SettingsPage = () => {
                     Mobile Number to Verify
                   </label>
                   <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={10}
+                    <div className="flex-1 min-w-0">
+                      <PhoneInput
                         disabled={verifyOtpSent}
                         value={verifyPhone}
-                        onChange={(e) => setVerifyPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        onChange={(fullPhone) => setVerifyPhone(fullPhone)}
                         placeholder="e.g. 9876543210"
-                        className="w-full pl-9 pr-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-xs focus:bg-white focus:border-emerald-500 outline-none"
+                        inputClassName="py-2 text-xs"
                       />
                     </div>
                     {!verifyOtpSent ? (

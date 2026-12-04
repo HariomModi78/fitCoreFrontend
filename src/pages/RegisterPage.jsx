@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import apiClient from '../api/apiClient';
 import AuthBrandingPanel from '../components/auth/AuthBrandingPanel';
+import PhoneInput, { isValidPhoneNumber } from '../components/ui/PhoneInput';
 
 const calculatePasswordStrength = (pass) => {
   if (!pass) return { score: 0, label: '', color: '', text: '' };
@@ -76,13 +77,12 @@ export const RegisterPage = () => {
     setOtpMessage('');
 
     if (!formData.phone.trim()) {
-      setOtpError('Please enter a 10-digit mobile number first');
+      setOtpError('Please enter a mobile number first');
       return;
     }
 
-    const cleanPhone = formData.phone.replace(/\D/g, '');
-    if (cleanPhone.length < 10) {
-      setOtpError('Please enter a valid 10-digit mobile number');
+    if (!isValidPhoneNumber(formData.phone)) {
+      setOtpError('Please enter a valid mobile number with country code');
       return;
     }
 
@@ -145,8 +145,8 @@ export const RegisterPage = () => {
     if (!formData.name.trim()) {
       newErrors.name = 'Please enter owner / manager name';
     }
-    if (!formData.phone.trim() || formData.phone.trim().length < 10) {
-      newErrors.phone = 'Please enter a valid 10-digit mobile number';
+    if (!formData.phone.trim() || !isValidPhoneNumber(formData.phone)) {
+      newErrors.phone = 'Please enter a valid mobile number';
     }
     if (!formData.email.trim()) {
       newErrors.email = 'Please enter work email address';
@@ -304,31 +304,18 @@ export const RegisterPage = () => {
                       </span>
                     )}
                   </div>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={10}
-                      disabled={isPhoneVerified}
-                      placeholder="e.g. 9876543210"
-                      value={formData.phone}
-                      onChange={(e) => {
-                        const cleaned = e.target.value.replace(/\D/g, '').slice(0, 10);
-                        setFormData({ ...formData, phone: cleaned });
-                        if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
-                        if (otpSent) setOtpSent(false);
-                        if (isPhoneVerified) setIsPhoneVerified(false);
-                      }}
-                      className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border outline-none text-xs sm:text-sm transition-all ${
-                        isPhoneVerified
-                          ? 'bg-emerald-50/50 text-emerald-900 border-emerald-200'
-                          : fieldErrors.phone
-                          ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-2 focus:ring-red-100'
-                          : 'bg-gray-50/70 border-gray-200 focus:bg-white focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/10'
-                      }`}
-                    />
-                  </div>
+                  <PhoneInput
+                    disabled={isPhoneVerified}
+                    hasError={Boolean(fieldErrors.phone)}
+                    placeholder="e.g. 9876543210"
+                    value={formData.phone}
+                    onChange={(fullPhone) => {
+                      setFormData({ ...formData, phone: fullPhone });
+                      if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                      if (otpSent) setOtpSent(false);
+                      if (isPhoneVerified) setIsPhoneVerified(false);
+                    }}
+                  />
                   {fieldErrors.phone && (
                     <p className="text-red-500 text-[11px] font-medium mt-1">
                       {fieldErrors.phone}

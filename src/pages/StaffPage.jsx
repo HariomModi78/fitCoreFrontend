@@ -21,6 +21,7 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
+import PhoneInput, { isValidPhoneNumber } from '../components/ui/PhoneInput';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 
@@ -90,11 +91,11 @@ export const StaffPage = () => {
       newErrors.email = 'Please enter a valid email address';
     }
 
-    const cleanPhone = formData.phone.replace(/\D/g, '').slice(-10);
+    const cleanPhone = formData.phone.trim();
     if (!cleanPhone) {
       newErrors.phone = 'Mobile number is required to send WhatsApp credentials';
-    } else if (cleanPhone.length !== 10) {
-      newErrors.phone = 'Please enter a valid 10-digit mobile number';
+    } else if (!isValidPhoneNumber(cleanPhone)) {
+      newErrors.phone = 'Please enter a valid mobile number';
     }
 
     if (formData.permissions.length === 0) {
@@ -585,28 +586,16 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
               <label className="block font-semibold text-gray-700 mb-1">
                 Mobile Number (Required for WhatsApp) *
               </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="10-digit mobile number (e.g. 9876543210)"
-                  value={formData.phone}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                    setFormData({ ...formData, phone: val });
-                    if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
-                  }}
-                  className={`w-full px-3 py-2 rounded-xl border outline-none font-mono transition-colors ${
-                    fieldErrors.phone
-                      ? 'border-red-400 bg-red-50/20 focus:border-red-500'
-                      : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-[#FF7A00]'
-                  }`}
-                />
-                <span className="absolute right-3 top-2.5 text-[10px] text-gray-400 font-bold">
-                  {formData.phone.length}/10
-                </span>
-              </div>
+              <PhoneInput
+                hasError={Boolean(fieldErrors.phone)}
+                placeholder="e.g. 9876543210"
+                value={formData.phone}
+                onChange={(fullPhone) => {
+                  setFormData({ ...formData, phone: fullPhone });
+                  if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                }}
+                inputClassName="py-2 font-mono text-xs"
+              />
               {fieldErrors.phone && (
                 <p className="text-red-500 text-[11px] font-medium mt-1 flex items-center gap-1">
                   <span>⚠️</span> {fieldErrors.phone}
