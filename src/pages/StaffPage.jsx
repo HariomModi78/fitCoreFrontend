@@ -736,7 +736,7 @@ Password: ${creds.tempPassword || '(Existing account password)'}`;
                 <div>
                   <span className="text-gray-400 text-[10px] block font-sans">Temporary Password:</span>
                   {credentialsModalData?.credentials?.tempPassword ? (
-                    <span className="font-extrabold text-[#FF7A00] text-sm tracking-wider bg-neutral-800 px-2 py-0.5 rounded">
+                    <span className="inline-block break-all font-extrabold text-[#FF7A00] text-sm tracking-wider bg-neutral-800 px-2 py-0.5 rounded">
                       {credentialsModalData?.credentials?.tempPassword}
                     </span>
                   ) : (
