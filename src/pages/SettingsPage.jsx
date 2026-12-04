@@ -343,7 +343,14 @@ export const SettingsPage = () => {
       .replaceAll('{memberName}', 'Rahul Sharma')
       .replaceAll('{planName}', 'Quarterly Pro Plan')
       .replaceAll('{daysLeft}', String(selectedPreviewDay ?? 0))
-      .replaceAll('{expiryDate}', fixedSampleExpiryDate.toLocaleDateString())
+      .replaceAll(
+        '{expiryDate}',
+        fixedSampleExpiryDate.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      )
       .replaceAll('{gymName}', profileData.name || 'FitCore Gym')
       .replaceAll('{gymPhone}', profileData.phone || '+91 9876543210');
   };
@@ -415,8 +422,9 @@ export const SettingsPage = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Gym Name *</label>
+                  <label htmlFor="gym-name" className="block text-gray-700 font-semibold mb-1">Gym Name *</label>
                   <input
+                    id="gym-name"
                     type="text"
                     required
                     value={profileData.name}
@@ -426,8 +434,9 @@ export const SettingsPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Currency Symbol</label>
+                  <label htmlFor="gym-currency" className="block text-gray-700 font-semibold mb-1">Currency Symbol</label>
                   <input
+                    id="gym-currency"
                     type="text"
                     value={profileData.currencySymbol}
                     onChange={(e) => setProfileData({ ...profileData, currencySymbol: e.target.value })}
@@ -437,7 +446,7 @@ export const SettingsPage = () => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-gray-700 font-semibold">Phone Number (Gym Contact)</label>
+                    <label htmlFor="gym-phone" className="text-gray-700 font-semibold">Phone Number (Gym Contact)</label>
                     {user?.phoneVerified ? (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                         <Check className="w-3 h-3 text-emerald-600" /> WhatsApp Verified
@@ -453,6 +462,7 @@ export const SettingsPage = () => {
                     )}
                   </div>
                   <input
+                    id="gym-phone"
                     type="text"
                     inputMode="numeric"
                     maxLength={10}
@@ -464,8 +474,9 @@ export const SettingsPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Official Email</label>
+                  <label htmlFor="gym-email" className="block text-gray-700 font-semibold mb-1">Official Email</label>
                   <input
+                    id="gym-email"
                     type="email"
                     value={profileData.email}
                     onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
@@ -476,8 +487,9 @@ export const SettingsPage = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">Street Address</label>
+                  <label htmlFor="gym-street" className="block text-gray-700 font-semibold mb-1">Street Address</label>
                   <input
+                    id="gym-street"
                     type="text"
                     value={profileData.street}
                     onChange={(e) => setProfileData({ ...profileData, street: e.target.value })}
@@ -485,8 +497,9 @@ export const SettingsPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">City</label>
+                  <label htmlFor="gym-city" className="block text-gray-700 font-semibold mb-1">City</label>
                   <input
+                    id="gym-city"
                     type="text"
                     value={profileData.city}
                     onChange={(e) => setProfileData({ ...profileData, city: e.target.value })}
@@ -494,8 +507,9 @@ export const SettingsPage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-1">State</label>
+                  <label htmlFor="gym-state" className="block text-gray-700 font-semibold mb-1">State</label>
                   <input
+                    id="gym-state"
                     type="text"
                     value={profileData.state}
                     onChange={(e) => setProfileData({ ...profileData, state: e.target.value })}
@@ -567,7 +581,11 @@ export const SettingsPage = () => {
                           }`}
                         >
                           {isSelected && <Check className="w-3.5 h-3.5 text-[#FF7A00]" />}
-                          <span>{day === 0 ? 'On Expiry Day (0)' : `${day} Days Before`}</span>
+                          <span>
+                            {day === 0
+                              ? 'On Expiry Day (0)'
+                              : `${day} ${day === 1 ? 'Day' : 'Days'} Before`}
+                          </span>
                         </button>
                       );
                     })}
@@ -579,6 +597,7 @@ export const SettingsPage = () => {
                   <input
                     type="text"
                     inputMode="numeric"
+                    aria-label="Custom reminder days before expiry"
                     placeholder="Enter days (e.g. 24, 15, 10)"
                     value={customDayInput}
                     onChange={(e) => setCustomDayInput(e.target.value.replace(/\D/g, ''))}
@@ -627,11 +646,13 @@ export const SettingsPage = () => {
                           className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-semibold shadow-xs hover:border-gray-300 transition-colors"
                         >
                           <span className="text-[11px]">
-                            {day === 0 ? 'On Expiry Day (0)' : `${day} days before`}
+                            {day === 0
+                              ? 'On Expiry Day (0)'
+                              : `${day} ${day === 1 ? 'day' : 'days'} before`}
                           </span>
                           <button
                             type="button"
-                            title={`Remove ${day === 0 ? 'On Expiry Day' : `${day} days before`} alert`}
+                            title={`Remove ${day === 0 ? 'On Expiry Day' : `${day} ${day === 1 ? 'day' : 'days'} before`} alert`}
                             onClick={() => removeReminderDay(day)}
                             className="w-5 h-5 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                           >
@@ -660,6 +681,7 @@ export const SettingsPage = () => {
                 <label className="relative inline-flex items-center cursor-pointer shrink-0">
                   <input
                     type="checkbox"
+                    aria-label="Enable WhatsApp Expiry Dispatch"
                     checked={whatsappEnabled}
                     onChange={(e) => setWhatsappEnabled(e.target.checked)}
                     className="sr-only peer"
@@ -692,7 +714,9 @@ export const SettingsPage = () => {
                                 : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                             }`}
                           >
-                            {day === 0 ? 'On Expiry Day' : `${day} Days Before`}
+                            {day === 0
+                              ? 'On Expiry Day'
+                              : `${day} ${day === 1 ? 'Day' : 'Days'} Before`}
                           </button>
                         );
                       })
@@ -795,14 +819,24 @@ export const SettingsPage = () => {
                   <p className="text-xs text-gray-400">
                     {saasStatus?.isExpired ? (
                       <span className="text-red-400 font-bold">
-                        Expired on {new Date(saasStatus.saasExpiresAt).toLocaleDateString()} • WhatsApp alerts halted
+                        Expired on{' '}
+                        {new Date(saasStatus.saasExpiresAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}{' '}
+                        • WhatsApp alerts halted
                       </span>
                     ) : (
                       <span>
                         Valid until{' '}
                         <strong className="text-white">
                           {saasStatus?.saasExpiresAt
-                            ? new Date(saasStatus.saasExpiresAt).toLocaleDateString()
+                            ? new Date(saasStatus.saasExpiresAt).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              })
                             : 'Active'}
                         </strong>{' '}
                         ({saasStatus?.daysLeft ?? 7} days remaining)

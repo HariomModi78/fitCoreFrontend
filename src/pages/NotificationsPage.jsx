@@ -278,7 +278,13 @@ export const NotificationsPage = () => {
                           <span>•</span>
                         </>
                       )}
-                      <span>{new Date(n.createdAt).toLocaleDateString()}</span>
+                      <span>
+                        {new Date(n.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}
+                      </span>
                       <span>
                         {new Date(n.createdAt).toLocaleTimeString([], {
                           hour: '2-digit',

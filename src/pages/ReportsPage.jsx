@@ -87,7 +87,7 @@ export const ReportsPage = () => {
               Net Cash Movement
             </span>
             <div className="w-8 h-8 rounded-lg bg-neutral-800 text-[#FF7A00] flex items-center justify-center font-bold">
-              ₹
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-4">

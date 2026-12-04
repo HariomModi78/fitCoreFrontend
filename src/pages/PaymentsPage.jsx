@@ -200,7 +200,7 @@ export const PaymentsPage = () => {
         `"${p.subscriptionId?.planNameSnapshot || 'General'}"`,
         p.amount || 0,
         `"${(p.paymentMethod || '').toUpperCase()}"`,
-        `"${p.paymentDate ? new Date(p.paymentDate).toLocaleDateString() : ''}"`,
+        `"${p.paymentDate ? new Date(p.paymentDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}"`,
         `"${p.recordedByName || 'Admin'}"`,
         `"${p.transactionReference || ''}"`,
       ]);
@@ -243,7 +243,7 @@ export const PaymentsPage = () => {
         d.amountPaid || 0,
         d.dueAmount || 0,
         d.dueAmount > 0 ? 'PENDING_DUE' : 'ADVANCE_CREDIT',
-        `"${d.dueReminderDate ? new Date(d.dueReminderDate).toLocaleDateString() : ''}"`,
+        `"${d.dueReminderDate ? new Date(d.dueReminderDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}"`,
         `"${d.dueReminderNotes || ''}"`,
       ]);
       const csvContent =
@@ -367,7 +367,7 @@ export const PaymentsPage = () => {
           <StatCard
             title="Pending Dues (Click to View)"
             value={isLoading ? '...' : `₹${overview.pendingDuesTotal.toLocaleString()}`}
-            change={`${overview.pendingMembersCount} members`}
+            change={`${overview.pendingMembersCount} ${overview.pendingMembersCount === 1 ? 'member' : 'members'}`}
             changePrefix="•"
             isPositive={false}
             icon={<AlertCircle className="w-4 h-4 text-rose-500" />}
@@ -935,7 +935,11 @@ export const PaymentsPage = () => {
                               <div className="space-y-0.5">
                                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
                                   <span>⏰</span>
-                                  {new Date(item.dueReminderDate).toLocaleDateString()}
+                                  {new Date(item.dueReminderDate).toLocaleDateString('en-IN', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                  })}
                                 </span>
                                 {item.dueReminderNotes && (
                                   <p className="text-[10px] text-gray-500 italic max-w-xs truncate">
@@ -1063,7 +1067,12 @@ export const PaymentsPage = () => {
                         {item.dueReminderDate && isDue && (
                           <div className="col-span-3 text-left pt-1.5 border-t border-gray-200/60 mt-0.5 flex items-center justify-between text-[11px]">
                             <span className="text-amber-800 font-semibold flex items-center gap-1">
-                              <span>⏰</span> Reminder: {new Date(item.dueReminderDate).toLocaleDateString()}
+                              <span>⏰</span> Reminder:{' '}
+                              {new Date(item.dueReminderDate).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              })}
                             </span>
                             {item.dueReminderNotes && (
                               <span className="text-gray-500 italic truncate max-w-[150px]">

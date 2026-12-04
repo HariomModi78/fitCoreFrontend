@@ -248,7 +248,10 @@ export const PlansPage = () => {
 
                   {/* Duration */}
                   <td className="py-3.5 px-4 text-gray-600 font-medium">
-                    {plan.duration} {plan.durationUnit}
+                    {plan.duration}{' '}
+                    {plan.duration === 1
+                      ? (plan.durationUnit || 'months').replace(/s$/, '')
+                      : plan.durationUnit}
                   </td>
 
                   {/* Price */}
@@ -322,7 +325,10 @@ export const PlansPage = () => {
                   <div>
                     <h4 className="font-bold text-gray-900 text-sm">{plan.name}</h4>
                     <span className="text-[11px] text-gray-400 font-medium">
-                      {plan.duration} {plan.durationUnit}
+                      {plan.duration}{' '}
+                      {plan.duration === 1
+                        ? (plan.durationUnit || 'months').replace(/s$/, '')
+                        : plan.durationUnit}
                     </span>
                   </div>
                 </div>

@@ -21,7 +21,7 @@ export const Button = React.forwardRef(
 
     const variants = {
       primary:
-        'bg-[#FF7A00] text-white hover:bg-[#E66E00] focus:ring-[#FF7A00]/40 shadow-sm',
+        'bg-[#C25700] text-white hover:bg-[#A84B00] focus:ring-[#C25700]/40 shadow-sm',
       secondary:
         'bg-white text-[#171717] border border-gray-200 hover:bg-gray-50 focus:ring-gray-200 shadow-subtle',
       dark:
@@ -31,7 +31,7 @@ export const Button = React.forwardRef(
       danger:
         'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 focus:ring-red-300',
       outlineOrange:
-        'border border-[#FF7A00] text-[#FF7A00] hover:bg-[#FFF5EB] focus:ring-[#FF7A00]/30',
+        'border border-[#C25700] text-[#C25700] hover:bg-[#FFF5EB] focus:ring-[#C25700]/30',
     };
 
     const sizes = {

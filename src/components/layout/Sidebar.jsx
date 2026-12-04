@@ -211,7 +211,9 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
             {/* Close button on mobile drawer */}
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close navigation menu"
               className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-neutral-800 lg:hidden"
             >
               <X className="w-5 h-5" />

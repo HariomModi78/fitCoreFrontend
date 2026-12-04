@@ -74,10 +74,20 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    const isOffline =
+      !error.response && typeof navigator !== 'undefined' && navigator.onLine === false;
+    const isNetworkError = !error.response && error.code === 'ERR_NETWORK';
+
     const customError = {
-      message: error.response?.data?.message || error.message || 'Something went wrong',
-      statusCode: error.response?.status || 500,
+      message: isOffline
+        ? 'No internet connection — your submission was not saved. Please reconnect and retry.'
+        : error.response?.data?.message ||
+          (isNetworkError
+            ? 'Network error — could not reach the server. Please check your connection and retry.'
+            : error.message || 'Something went wrong'),
+      statusCode: error.response?.status || (isOffline || isNetworkError ? 0 : 500),
       errors: error.response?.data?.errors || [],
+      isOffline: isOffline || isNetworkError,
     };
 
     if (customError.statusCode === 401 && !window.location.pathname.includes('/login')) {

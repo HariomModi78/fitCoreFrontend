@@ -301,7 +301,7 @@ export const RecordPaymentModal = ({
       <form noValidate onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs flex-1 min-h-0 overscroll-contain max-h-[calc(100dvh-130px)] sm:max-h-[calc(88dvh-130px)]">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-semibold">
+            <div role="alert" className="p-3 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs font-semibold">
               {error}
             </div>
           )}

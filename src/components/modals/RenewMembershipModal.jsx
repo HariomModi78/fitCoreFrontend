@@ -232,7 +232,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
     },
     onError: (err) => {
       submitLockRef.current = false;
-      setErrorMsg(err.response?.data?.message || 'Failed to renew membership');
+      setErrorMsg(err.message || err.response?.data?.message || 'Failed to renew membership');
     },
   });
 
@@ -358,7 +358,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
       <form noValidate onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto text-xs flex-1 min-h-0 overscroll-contain max-h-[calc(100dvh-130px)] sm:max-h-[calc(88dvh-130px)]">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-medium">
+            <div role="alert" className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-medium">
               {errorMsg}
             </div>
           )}
@@ -586,7 +586,7 @@ export const RenewMembershipModal = ({ isOpen, onClose }) => {
             options={plans.map((p) => ({
               value: p._id,
               label: `${p.name} — ₹${p.price.toLocaleString()}`,
-              sublabel: `${p.duration} ${p.durationUnit} Duration`,
+              sublabel: `${p.duration} ${p.duration === 1 ? (p.durationUnit || 'months').replace(/s$/, '') : p.durationUnit} Duration`,
               badge: `₹${p.price.toLocaleString()}`,
             }))}
             onChange={(e) => {

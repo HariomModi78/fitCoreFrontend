@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -36,10 +36,10 @@ import {
 } from 'recharts';
 import apiClient from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
-import AddMemberModal from '../components/modals/AddMemberModal';
-import RecordPaymentModal from '../components/modals/RecordPaymentModal';
-import RenewMembershipModal from '../components/modals/RenewMembershipModal';
-import FindMemberModal from '../components/modals/FindMemberModal';
+const AddMemberModal = lazy(() => import('../components/modals/AddMemberModal'));
+const RecordPaymentModal = lazy(() => import('../components/modals/RecordPaymentModal'));
+const RenewMembershipModal = lazy(() => import('../components/modals/RenewMembershipModal'));
+const FindMemberModal = lazy(() => import('../components/modals/FindMemberModal'));
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
@@ -191,7 +191,7 @@ export const DashboardPage = () => {
                     }}
                     className={`w-full text-left px-3.5 py-2 font-medium transition-colors ${
                       timeRange === key
-                        ? 'text-[#FF7A00] bg-[#FFF5EB] font-bold'
+                        ? 'text-[#C25700] bg-[#FFF5EB] font-bold'
                         : 'text-gray-700 hover:bg-gray-50'
                     }`}
                   >
@@ -296,7 +296,7 @@ export const DashboardPage = () => {
           <div className="lg:col-span-6 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#171717]">Membership Operations</h3>
+                <h2 className="text-base font-bold text-[#171717]">Membership Operations</h2>
                 <p className="text-xs text-gray-500">Live overview of gym member registrations and retention</p>
               </div>
               <span className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
@@ -311,9 +311,9 @@ export const DashboardPage = () => {
                 <span className="text-[10px] text-emerald-600">Currently active</span>
               </div>
               <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-100 text-center">
-                <span className="text-[11px] font-semibold text-[#FF7A00] block">Expired</span>
-                <span className="text-2xl font-black text-[#FF7A00] mt-1 block">{metrics.expiredMembers}</span>
-                <span className="text-[10px] text-orange-600">Needs renewal</span>
+                <span className="text-[11px] font-semibold text-[#C25700] block">Expired</span>
+                <span className="text-2xl font-black text-[#C25700] mt-1 block">{metrics.expiredMembers}</span>
+                <span className="text-[10px] text-[#C25700]">Needs renewal</span>
               </div>
               <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-100 text-center">
                 <span className="text-[11px] font-semibold text-amber-800 block">Expiring (7d)</span>
@@ -327,7 +327,7 @@ export const DashboardPage = () => {
               <button
                 type="button"
                 onClick={() => navigate('/members')}
-                className="text-xs font-bold text-[#FF7A00] hover:underline flex items-center gap-1"
+                className="text-xs font-bold text-[#C25700] hover:underline flex items-center gap-1"
               >
                 Open Member Directory →
               </button>
@@ -338,7 +338,7 @@ export const DashboardPage = () => {
           <div className="lg:col-span-6 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#171717]">Revenue Overview</h3>
+                <h2 className="text-base font-bold text-[#171717]">Revenue Overview</h2>
                 <p className="text-xs text-gray-500">Real-time payment collections from database</p>
               </div>
               <span className="px-3 py-1 rounded-lg bg-gray-50 border border-gray-200 text-xs font-semibold text-gray-700">
@@ -391,7 +391,7 @@ export const DashboardPage = () => {
         {/* 100% Functional Quick Actions: Filtered by Granular Staff Permissions (3 cols) */}
         <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
           <div>
-            <h3 className="text-base font-bold text-[#171717] mb-1">Quick Actions</h3>
+            <h2 className="text-base font-bold text-[#171717] mb-1">Quick Actions</h2>
             <p className="text-xs text-gray-500 mb-4">Fast operational shortcuts</p>
           </div>
 
@@ -453,11 +453,11 @@ export const DashboardPage = () => {
         {/* Real Recent Activities (3 cols) */}
         <div className="lg:col-span-3 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-bold text-[#171717]">Recent Activities</h3>
+            <h2 className="text-base font-bold text-[#171717]">Recent Activities</h2>
             <button
               type="button"
               onClick={() => navigate(hasPermission('view_reports') ? '/reports' : '/members')}
-              className="text-xs font-semibold text-[#FF7A00] hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-[#C25700] hover:underline flex items-center gap-1"
             >
               {hasPermission('view_reports') ? 'View All' : 'View Members'} <ArrowRight className="w-3 h-3" />
             </button>
@@ -491,7 +491,7 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Real Membership Status Donut (4 cols) */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
-          <h3 className="text-base font-bold text-[#171717] mb-2">Membership Status</h3>
+          <h2 className="text-base font-bold text-[#171717] mb-2">Membership Status</h2>
           <div className="flex items-center justify-between">
             <div className="relative w-36 h-36 flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
@@ -504,14 +504,18 @@ export const DashboardPage = () => {
                     dataKey="value"
                   >
                     {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color}
+                        aria-label={`${entry.name}: ${entry.value}`}
+                      />
                     ))}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-xl font-bold text-[#171717]">{metrics.totalMembers}</span>
-                <span className="text-[10px] text-gray-400 font-medium">Total</span>
+                <span className="text-[10px] text-gray-500 font-medium">Total</span>
               </div>
             </div>
 
@@ -544,12 +548,12 @@ export const DashboardPage = () => {
         {/* Real Top Plans (4 cols) */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-100 p-5 shadow-subtle flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-base font-bold text-[#171717]">Top Plans</h3>
+            <h2 className="text-base font-bold text-[#171717]">Top Plans</h2>
             {(isOwner || hasPermission('manage_memberships')) && (
               <button
                 type="button"
                 onClick={() => navigate('/membership-plans')}
-                className="text-xs font-semibold text-[#FF7A00] hover:underline"
+                className="text-xs font-semibold text-[#C25700] hover:underline"
               >
                 View All →
               </button>
@@ -558,13 +562,13 @@ export const DashboardPage = () => {
 
           <div className="space-y-4 my-2">
             {popularPlans.length === 0 ? (
-              <p className="text-xs text-gray-400 py-6 text-center">No plan subscriptions recorded yet.</p>
+              <p className="text-xs text-gray-500 py-6 text-center">No plan subscriptions recorded yet.</p>
             ) : (
               popularPlans.map((plan) => (
                 <div key={plan.id}>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span className="text-gray-700">{plan.name}</span>
-                    <span className="text-[#FF7A00]">{plan.percentage}%</span>
+                    <span className="text-[#C25700]">{plan.percentage}%</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-2">
                     <div
@@ -581,9 +585,9 @@ export const DashboardPage = () => {
         {/* Action Promo Banner (4 cols) */}
         <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#171717] via-neutral-900 to-black p-5 text-white flex flex-col justify-between shadow-card relative overflow-hidden">
           <div className="relative z-10">
-            <h4 className="text-lg font-extrabold leading-snug">
+            <h2 className="text-lg font-extrabold leading-snug">
               Stronger Members.<br />A Healthier Community.
-            </h4>
+            </h2>
             <p className="text-xs text-gray-400 mt-2">
               Automate renewals, engage members and track cash collections in real time.
             </p>
@@ -601,25 +605,35 @@ export const DashboardPage = () => {
         </div>
       </div>
 
-      {/* 4 Interactive Dashboard Quick Action Modals */}
-      <AddMemberModal
-        isOpen={isAddMemberOpen}
-        onClose={() => setIsAddMemberOpen(false)}
-        plans={plansData?.plans || []}
-      />
-      <RecordPaymentModal
-        isOpen={isRecordPaymentOpen}
-        onClose={() => setIsRecordPaymentOpen(false)}
-        members={membersData?.members || []}
-      />
-      <RenewMembershipModal
-        isOpen={isRenewModalOpen}
-        onClose={() => setIsRenewModalOpen(false)}
-      />
-      <FindMemberModal
-        isOpen={isFindMemberOpen}
-        onClose={() => setIsFindMemberOpen(false)}
-      />
+      {/* 4 Interactive Dashboard Quick Action Modals (lazy-loaded on open) */}
+      <Suspense fallback={null}>
+        {isAddMemberOpen && (
+          <AddMemberModal
+            isOpen={isAddMemberOpen}
+            onClose={() => setIsAddMemberOpen(false)}
+            plans={plansData?.plans || []}
+          />
+        )}
+        {isRecordPaymentOpen && (
+          <RecordPaymentModal
+            isOpen={isRecordPaymentOpen}
+            onClose={() => setIsRecordPaymentOpen(false)}
+            members={membersData?.members || []}
+          />
+        )}
+        {isRenewModalOpen && (
+          <RenewMembershipModal
+            isOpen={isRenewModalOpen}
+            onClose={() => setIsRenewModalOpen(false)}
+          />
+        )}
+        {isFindMemberOpen && (
+          <FindMemberModal
+            isOpen={isFindMemberOpen}
+            onClose={() => setIsFindMemberOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

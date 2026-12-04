@@ -1,5 +1,30 @@
 import apiClient from '../api/apiClient';
 
+let razorpayScriptPromise = null;
+
+const loadRazorpayScript = () => {
+  if (typeof window !== 'undefined' && window.Razorpay) {
+    return Promise.resolve(true);
+  }
+  if (razorpayScriptPromise) {
+    return razorpayScriptPromise;
+  }
+
+  razorpayScriptPromise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      resolve(false);
+    };
+    document.body.appendChild(script);
+  });
+
+  return razorpayScriptPromise;
+};
+
 export const launchRazorpayPayment = async ({
   planId,
   couponCode = null,
@@ -97,6 +122,10 @@ export const launchRazorpayPayment = async ({
         },
       },
     };
+
+    if (!isMockSandbox) {
+      await loadRazorpayScript();
+    }
 
     if (!isMockSandbox && window.Razorpay) {
       const rzp = new window.Razorpay(options);

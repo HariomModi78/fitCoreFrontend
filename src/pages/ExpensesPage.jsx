@@ -183,7 +183,11 @@ export const ExpensesPage = () => {
                       </td>
 
                       <td className="py-3.5 px-4 text-gray-600">
-                        {new Date(e.date).toLocaleDateString()}
+                        {new Date(e.date).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })}
                       </td>
 
                       <td className="py-3.5 px-4 text-gray-500">
@@ -230,7 +234,11 @@ export const ExpensesPage = () => {
                       {e.category.replace('_', ' ')}
                     </span>
                     <span className="text-gray-500 text-[11px]">
-                      {new Date(e.date).toLocaleDateString()}
+                      {new Date(e.date).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                      })}
                     </span>
                   </div>
 

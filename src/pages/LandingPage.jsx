@@ -190,22 +190,24 @@ export const LandingPage = () => {
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between">
           {/* Logo */}
-          <div
+          <button
+            type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-3 cursor-pointer"
+            aria-label="FitCore Home"
+            className="flex items-center gap-3 cursor-pointer text-left"
           >
             <div className="w-10 h-10 rounded-xl bg-[#171717] flex items-center justify-center text-[#FF7A00] shadow-sm">
               <Dumbbell className="w-5 h-5 text-[#FF7A00]" />
             </div>
             <div>
               <span className="text-xl font-extrabold tracking-tight text-[#171717]">
-                Fit<span className="text-[#FF7A00]">Core</span>
+                Fit<span className="text-[#C25700]">Core</span>
               </span>
-              <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase -mt-1">
+              <p className="text-[10px] text-gray-500 font-semibold tracking-wider uppercase -mt-1">
                 Stronger Together
               </p>
             </div>
-          </div>
+          </button>
 
           {/* Desktop Nav Links */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
@@ -246,9 +248,11 @@ export const LandingPage = () => {
 
               {/* Mobile Menu Button */}
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
                 aria-label="Toggle menu"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -275,9 +279,11 @@ export const LandingPage = () => {
 
               {/* Mobile Menu Button */}
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors md:hidden"
                 aria-label="Toggle menu"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -376,6 +382,7 @@ export const LandingPage = () => {
         )}
       </header>
 
+      <main>
       {/* Hero Section */}
       <section className="relative overflow-hidden pt-12 sm:pt-20 pb-16 lg:pb-24">
         {/* Background Subtle Gradient Blobs */}
@@ -447,6 +454,10 @@ export const LandingPage = () => {
               <img
                 src="/images/dashboard-preview.jpg"
                 alt="FitCore Desktop and Mobile Dashboard Preview"
+                width="1200"
+                height="750"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-auto block"
               />
             </div>
@@ -487,7 +498,7 @@ export const LandingPage = () => {
       {/* Features Grid */}
       <section id="features" className="py-20 max-w-7xl mx-auto px-4 sm:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <span className="text-xs font-bold text-[#FF7A00] uppercase tracking-wider">
+          <span className="text-xs font-bold text-[#C25700] uppercase tracking-wider">
             Engineered for Performance
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#171717] mt-2 tracking-tight">
@@ -598,7 +609,7 @@ export const LandingPage = () => {
               onClick={() => setBillingPeriod('yearly')}
               className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 billingPeriod === 'yearly'
-                  ? 'bg-[#FF7A00] text-white shadow-sm'
+                  ? 'bg-[#C25700] text-white shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
@@ -658,7 +669,7 @@ export const LandingPage = () => {
                 }`}
               >
                 {plan.popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#FF7A00] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#C25700] text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
                     {plan.badge || 'Most Popular'}
                   </div>
                 )}
@@ -692,7 +703,7 @@ export const LandingPage = () => {
                   </div>
 
                   <div className="space-y-3 pt-4 border-t border-gray-100 mb-8">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
                       What's included:
                     </p>
                     {plan.features.map((feature, fIdx) => (
@@ -751,6 +762,7 @@ export const LandingPage = () => {
           </div>
         </div>
       </section>
+      </main>
 
       {/* Footer */}
       <footer className="bg-white border-t border-gray-100 py-12">
@@ -761,7 +773,7 @@ export const LandingPage = () => {
             </div>
             <div>
               <span className="font-extrabold text-sm text-[#171717]">FitCore</span>
-              <span className="text-[11px] text-gray-400 ml-2">© 2026 FitCore SaaS Platform</span>
+              <span className="text-[11px] text-gray-500 ml-2">© 2026 FitCore SaaS Platform</span>
             </div>
           </div>
 

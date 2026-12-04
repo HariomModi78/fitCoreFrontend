@@ -136,7 +136,7 @@ export const MembersPage = () => {
       (m) =>
         `"${m.memberCode}","${m.name}","${m.phone}","${m.email || ''}","${m.status}","${new Date(
           m.joiningDate
-        ).toLocaleDateString()}"`
+        ).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}"`
     );
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -330,7 +330,11 @@ export const MembersPage = () => {
                     const currentSub = member.currentSubscriptionId;
                     const planName = currentSub?.planNameSnapshot || 'No Active Plan';
                     const expiryDate = currentSub?.endDate
-                      ? new Date(currentSub.endDate).toLocaleDateString()
+                      ? new Date(currentSub.endDate).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                        })
                       : 'N/A';
 
                     return (
@@ -419,7 +423,7 @@ export const MembersPage = () => {
                               <span
                                 title={
                                   currentSub?.dueReminderDate
-                                    ? `Reminder: ${new Date(currentSub.dueReminderDate).toLocaleDateString()} (${currentSub.dueReminderNotes || 'Promised'})`
+                                    ? `Reminder: ${new Date(currentSub.dueReminderDate).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })} (${currentSub.dueReminderNotes || 'Promised'})`
                                     : 'Pending Balance Due'
                                 }
                                 className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold inline-flex items-center gap-1"
@@ -481,7 +485,11 @@ export const MembersPage = () => {
                 const currentSub = member.currentSubscriptionId;
                 const planName = currentSub?.planNameSnapshot || 'No Active Plan';
                 const expiryDate = currentSub?.endDate
-                  ? new Date(currentSub.endDate).toLocaleDateString()
+                  ? new Date(currentSub.endDate).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })
                   : 'N/A';
 
                 return (

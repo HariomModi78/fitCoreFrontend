@@ -1,40 +1,53 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import LandingPage from '../pages/LandingPage';
-import LoginPage from '../pages/LoginPage';
-import RegisterPage from '../pages/RegisterPage';
-import ForgotPasswordPage from '../pages/ForgotPasswordPage';
-import TermsPage from '../pages/TermsPage';
-import PrivacyPage from '../pages/PrivacyPage';
-import OnboardingPage from '../pages/OnboardingPage';
 import ProtectedRoute from './ProtectedRoute';
 import PermissionRoute from './PermissionRoute';
 import SuperAdminRoute from './SuperAdminRoute';
-import AccessDeniedPage from '../pages/AccessDeniedPage';
-import DashboardLayout from '../components/layout/DashboardLayout';
-import SuperAdminLayout from '../components/layout/SuperAdminLayout';
-import SuperAdminDashboardPage from '../pages/superadmin/SuperAdminDashboardPage';
-import SuperAdminGymsPage from '../pages/superadmin/SuperAdminGymsPage';
-import SuperAdminPlansPage from '../pages/superadmin/SuperAdminPlansPage';
-import SuperAdminCouponsPage from '../pages/superadmin/SuperAdminCouponsPage';
-import SuperAdminCheckoutLeadsPage from '../pages/superadmin/SuperAdminCheckoutLeadsPage';
-import SuperAdminUsersPage from '../pages/superadmin/SuperAdminUsersPage';
-import SuperAdminAuditLogsPage from '../pages/superadmin/SuperAdminAuditLogsPage';
-import DashboardPage from '../pages/DashboardPage';
-import MembersPage from '../pages/MembersPage';
-import PlansPage from '../pages/PlansPage';
-import PaymentsPage from '../pages/PaymentsPage';
-import ExpensesPage from '../pages/ExpensesPage';
-import ReportsPage from '../pages/ReportsPage';
-import StaffPage from '../pages/StaffPage';
-import NotificationsPage from '../pages/NotificationsPage';
-import SettingsPage from '../pages/SettingsPage';
-import SaaSCheckoutPage from '../pages/SaaSCheckoutPage';
-import NotFoundPage from '../pages/NotFoundPage';
+
+const LandingPage = lazy(() => import('../pages/LandingPage'));
+const DashboardLayout = lazy(() => import('../components/layout/DashboardLayout'));
+const SuperAdminLayout = lazy(() => import('../components/layout/SuperAdminLayout'));
+
+const LoginPage = lazy(() => import('../pages/LoginPage'));
+const RegisterPage = lazy(() => import('../pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
+const TermsPage = lazy(() => import('../pages/TermsPage'));
+const PrivacyPage = lazy(() => import('../pages/PrivacyPage'));
+const OnboardingPage = lazy(() => import('../pages/OnboardingPage'));
+const AccessDeniedPage = lazy(() => import('../pages/AccessDeniedPage'));
+const SuperAdminDashboardPage = lazy(() => import('../pages/superadmin/SuperAdminDashboardPage'));
+const SuperAdminGymsPage = lazy(() => import('../pages/superadmin/SuperAdminGymsPage'));
+const SuperAdminPlansPage = lazy(() => import('../pages/superadmin/SuperAdminPlansPage'));
+const SuperAdminCouponsPage = lazy(() => import('../pages/superadmin/SuperAdminCouponsPage'));
+const SuperAdminCheckoutLeadsPage = lazy(() => import('../pages/superadmin/SuperAdminCheckoutLeadsPage'));
+const SuperAdminUsersPage = lazy(() => import('../pages/superadmin/SuperAdminUsersPage'));
+const SuperAdminAuditLogsPage = lazy(() => import('../pages/superadmin/SuperAdminAuditLogsPage'));
+const DashboardPage = lazy(() => import('../pages/DashboardPage'));
+const MembersPage = lazy(() => import('../pages/MembersPage'));
+const PlansPage = lazy(() => import('../pages/PlansPage'));
+const PaymentsPage = lazy(() => import('../pages/PaymentsPage'));
+const ExpensesPage = lazy(() => import('../pages/ExpensesPage'));
+const ReportsPage = lazy(() => import('../pages/ReportsPage'));
+const StaffPage = lazy(() => import('../pages/StaffPage'));
+const NotificationsPage = lazy(() => import('../pages/NotificationsPage'));
+const SettingsPage = lazy(() => import('../pages/SettingsPage'));
+const SaaSCheckoutPage = lazy(() => import('../pages/SaaSCheckoutPage'));
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
+
+const PageLoader = () => (
+  <div
+    role="status"
+    aria-label="Loading page"
+    className="min-h-screen flex items-center justify-center bg-[#F8F9FA]"
+  >
+    <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-[#FF7A00] animate-spin" />
+  </div>
+);
 
 export const AppRoutes = () => {
   return (
-    <Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
       {/* Public Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -108,7 +121,8 @@ export const AppRoutes = () => {
 
       {/* Catch-all 404 */}
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 };
 
