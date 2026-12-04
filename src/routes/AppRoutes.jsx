@@ -4,6 +4,8 @@ import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
+import TermsPage from '../pages/TermsPage';
+import PrivacyPage from '../pages/PrivacyPage';
 import OnboardingPage from '../pages/OnboardingPage';
 import ProtectedRoute from './ProtectedRoute';
 import PermissionRoute from './PermissionRoute';
@@ -38,6 +40,8 @@ export const AppRoutes = () => {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/access-denied" element={<AccessDeniedPage />} />
 
       {/* Super Admin Restricted Console (Strictly requires user.isSuperAdmin === true) */}

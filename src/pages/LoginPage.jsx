@@ -172,6 +172,18 @@ export const LoginPage = () => {
                 <span>{isSubmitting ? 'Signing In...' : 'Sign In to Gym'}</span>
                 {!isSubmitting && <ArrowRight className="w-4 h-4" />}
               </button>
+
+              <p className="text-center text-[11px] text-gray-400 leading-relaxed">
+                By signing in, you agree to our{' '}
+                <Link to="/terms" className="text-gray-600 font-semibold hover:text-[#FF7A00] hover:underline">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="text-gray-600 font-semibold hover:text-[#FF7A00] hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </form>
 
             {/* Register Prompt */}

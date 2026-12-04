@@ -46,6 +46,8 @@ export const RegisterPage = () => {
     password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
@@ -154,6 +156,9 @@ export const RegisterPage = () => {
     if (!formData.password || formData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
     }
+    if (!acceptTerms) {
+      newErrors.acceptTerms = 'Please accept the Terms of Service and Privacy Policy to continue';
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setFieldErrors(newErrors);
@@ -177,6 +182,8 @@ export const RegisterPage = () => {
         phone: formData.phone.trim(),
         password: formData.password,
         verificationToken,
+        acceptTerms,
+        marketingConsent,
       });
 
       navigate('/onboarding');
@@ -511,6 +518,61 @@ export const RegisterPage = () => {
                   <CheckCircle2 className="w-4 h-4 text-[#FF7A00] shrink-0" />
                   <span>Payment recording, printable PDF receipts, and expiry reminders</span>
                 </div>
+              </div>
+
+              {/* Legal Consent & Age Confirmation */}
+              <div className="space-y-2.5 pt-1">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={acceptTerms}
+                    onChange={(e) => {
+                      setAcceptTerms(e.target.checked);
+                      if (fieldErrors.acceptTerms) {
+                        setFieldErrors((prev) => ({ ...prev, acceptTerms: '' }));
+                      }
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#FF7A00] focus:ring-[#FF7A00]"
+                  />
+                  <span className="text-[11px] sm:text-xs text-gray-600 leading-relaxed">
+                    I confirm I am at least 18 years old (or the age of majority in my country) and agree to the{' '}
+                    <Link
+                      to="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#FF7A00] hover:underline"
+                    >
+                      Terms of Service
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#FF7A00] hover:underline"
+                    >
+                      Privacy Policy
+                    </Link>
+                    . <span className="text-red-500">*</span>
+                  </span>
+                </label>
+                {fieldErrors.acceptTerms && (
+                  <p className="text-red-500 text-[11px] font-medium pl-6">
+                    {fieldErrors.acceptTerms}
+                  </p>
+                )}
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#FF7A00] focus:ring-[#FF7A00]"
+                  />
+                  <span className="text-[11px] sm:text-xs text-gray-500 leading-relaxed">
+                    Send me product updates and promotional offers via email or WhatsApp (optional; transactional OTP and security alerts are sent regardless).
+                  </span>
+                </label>
               </div>
 
               {/* Primary Orange Gradient CTA */}
